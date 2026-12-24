@@ -27,33 +27,58 @@ import { arc, back, clamp, fast, inOut, lerp, seg, track } from "./ease";
 import { layouts, type Layout } from "./layouts";
 
 /* One timeline for every format. Times are seconds; layouts only move anchors. */
+const TOUR = 2.75, STEP = 1;
 export const T = {
-  meta: 0.66, shift: 0.82, k: 1.0, release: 1.3,
-  wall: 1.06, coin: 1.4, dice: 1.62, layers: 2.05, price: 2.3,
-  focus: 3.5, grab: 4.6, drop: 5.3, click: 5.92, seat: 6.5, again: 6.95,
-  leave: 7.45, land: 8.3, mark: 8.42, word: 8.55,
+  meta: 0.66, shift: 0.82, k: 1.0, release: 1.3, wall: 1.06,
+  tour: TOUR, focus: TOUR + 8 * STEP,
+  click: 11.85, seat: 12.4, again: 12.7, leave: 13.05, land: 13.9, mark: 14.02, word: 14.15,
 };
+
+/* The camera walks once around the keycaps. `act` is what each component does
+   when it has the frame, in seconds after the camera sets off. */
+const tour: { card: number; name: string[]; note: string; act: [number, () => void][] }[] = [
+  { card: 8, name: ["Chrome", "blob."], note: "Liquid metal in one shader.", act: [] },
+  { card: 7, name: ["Coin", "flip."], note: "A real edge, a real toss.", act: [[0.16, click(".demo-7 button")]] },
+  { card: 6, name: ["Dot", "globe."], note: "Live arcs. No three.js.", act: [] },
+  { card: 11, name: ["Ring", "gallery."], note: "Drag it, throw it.", act: [] },
+  { card: 16, name: ["Credit", "card."], note: "Tilts, shines, flips.", act: [[0.24, click(".demo-16 button")]] },
+  { card: 17, name: ["Dynamic", "island."], note: "One shape, every state.", act: [[0.2, click(".demo-17 button")], [0.58, click(".demo-17 button")]] },
+  { card: 18, name: ["Layer", "stack."], note: "Hover to explode.", act: [[0.26, hover(".demo-18 button")]] },
+  { card: 13, name: ["Dice", "roll."], note: "Six faces, true 3D.", act: [[0.12, click(".demo-13 button")]] },
+];
+const at = (i: number) => T.tour + i * STEP;
 
 const L: Layout = layouts[new URLSearchParams(location.search).get("layout") ?? "wide"];
 const KEY = 72;
 const ORANGE = "#ff5a36";
 
+function click(sel: string) {
+  return () => document.querySelector<HTMLElement>(sel)?.click();
+}
+function hover(sel: string) {
+  return () => {
+    document.querySelector(sel)?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+  };
+}
+
 /* ── The wall: 24 real components around the keycaps ── */
 
-const wall: ([ReactNode, number] | null)[] = [
+const wall: ([ReactNode, scale: number, zoom?: number] | null)[] = [
   [<HoldButton key="a" />, 1.1], [<CoverFlow key="b" />, 0.6], [<LikeButton key="c" />, 1.5], [<WheelPicker key="d" />, 0.8], [<AvatarGroup key="e" />, 1.2],
-  [<SlideToConfirm key="f" />, 0.95], [<DotGlobe key="g" size={240} speed={34} />, 1], [<CoinFlip key="h" size={96} height={84} thickness={10} />, 1], [<ChromeBlob key="i" size={250} speed={1.5} />, 1], [<RollingPrice key="j" />, 0.95],
-  [<OtpInput key="k" />, 0.85], [<RingGallery key="l" cardWidth={84} cardHeight={116} speed={40} />, 1], null, [<DiceRoll key="m" size={64} />, 1.05], [<CreditCard3D key="n" />, 0.8],
-  [<ElasticSlider key="o" />, 1], [<LayerStack key="p" size={118} gap={46} />, 1], [<SplitFlap key="q" size={26} interval={1500} />, 0.8], [<Dock key="r" size={42} />, 0.95], [<DynamicIsland key="s" />, 1],
+  [<SlideToConfirm key="f" />, 0.95], [<DotGlobe key="g" size={560} speed={12} />, 0.47], [<CoinFlip key="h" size={104} height={66} thickness={11} duration={0.62} spins={3} />, 1, 3], [<ChromeBlob key="i" size={560} speed={1.8} />, 0.5], [<RollingPrice key="j" />, 0.95],
+  [<OtpInput key="k" />, 0.85], [<RingGallery key="l" cardWidth={92} cardHeight={128} speed={46} />, 1, 3], null, [<DiceRoll key="m" size={68} visualDuration={0.68} />, 0.98, 3], [<Dock key="r" size={42} />, 0.95],
+  [<ElasticSlider key="o" />, 1], [<CreditCard3D key="n" />, 0.88, 3], [<DynamicIsland key="s" />, 0.9, 3], [<LayerStack key="p" size={128} gap={48} />, 0.94, 3], [<SplitFlap key="q" size={26} interval={1500} />, 0.8],
   [<TooltipGroup key="t" />, 1.1], [<ReorderList key="u" />, 0.8], [<CoinFlip key="v" size={90} />, 1], [<DiceRoll key="w" count={1} color="#2563eb" />, 1], [<LikeButton key="x" />, 1.4],
 ];
 const PITCH = [372, 292];
 
 const Demo = memo(function Demo({ i }: { i: number }) {
-  const [node, scale] = wall[i]!;
+  const [node, scale, zoom = 1] = wall[i]!;
   return (
-    <div className={`demo-${i} grid h-full w-full place-items-center overflow-hidden rounded-[26px]`}>
-      <div style={{ transform: `scale(${scale})` }}>{node}</div>
+    <div className={`demo-${i} relative h-full w-full overflow-hidden rounded-[26px]`}>
+      <div className="absolute top-1/2 left-1/2 w-max" style={{ transform: `translate(-50%,-50%) scale(${scale / zoom})` }}>
+        <div style={{ zoom }}>{node}</div>
+      </div>
     </div>
   );
 });
@@ -64,13 +89,17 @@ function WallCard({ i, t }: { i: number; t: number }) {
   const start = T.wall + dist * 0.09;
   const p = seg(t, start, start + 0.62, fast);
   const q = seg(t, T.focus + (3 - dist) * 0.03, T.focus + 0.5, (u) => u * u);
+  // The card with the frame is lit; the rest step back.
+  const near = seg(t, T.tour, T.tour + 0.4);
+  const lit = tour.findIndex((x) => x.card === i);
+  const mine = lit < 0 ? 0 : seg(t, at(lit), at(lit) + 0.3) * (1 - seg(t, at(lit + 1), at(lit + 1) + 0.3));
   const spread = lerp(0.55, 1, p) + q * 0.9;
   return (
     <div
       className="abs"
       style={{
         width: 348, height: 268, marginLeft: -174, marginTop: -134,
-        opacity: clamp(p * 1.6) * (1 - q),
+        opacity: clamp(p * 1.6) * (1 - q) * lerp(1, 0.4, near * (1 - mine)),
         transform: `translate3d(${c * PITCH[0] * spread}px,${r * PITCH[1] * spread}px,${lerp(-700, 0, p) + q * 260}px)`,
       }}
     >
@@ -115,7 +144,7 @@ function Headline({ t, from, to, lines, note }: { t: number; from: number; to: n
       })}
       {note && (
         <div
-          style={{ fontSize: L.head.note, marginTop: size * 0.3, letterSpacing: "-0.02em", fontWeight: 450, color: "#66666b", opacity: seg(t, from + 0.25, from + 0.6) * (1 - seg(t, to, to + 0.18)), transform: `translateY(${(1 - seg(t, from + 0.25, from + 0.7, fast)) * 18}px)` }}
+          style={{ fontSize: L.head.note, marginTop: size * 0.3, letterSpacing: "-0.02em", fontWeight: 450, color: "#66666b", opacity: seg(t, from + 0.1, from + 0.32) * (1 - seg(t, to, to + 0.18)), transform: `translateY(${(1 - seg(t, from + 0.1, from + 0.5, fast)) * 18}px)` }}
         >
           {note}
         </div>
@@ -138,38 +167,10 @@ function Code({ text, size }: { text: string; size: number }) {
   );
 }
 
-const D = { min: 6, max: 72 };
-
-function Panel({ t, depth }: { t: number; depth: number }) {
-  const { x, y, w, h, row, font } = L.panel;
-  const p = seg(t, T.focus + 0.45, T.focus + 1, fast);
-  const q = seg(t, T.click - 0.02, T.click + 0.3, (u) => u * u);
-  if (p === 0 || q === 1) return null;
-  const rows: [string, number, number][] = [["Size", 72, 0.52], ["Depth", Math.round(depth), (depth - D.min) / (D.max - D.min)], ["Travel", 14, 0.42], ["Tilt", 52, 0.74], ["Turn", -24, 0.3]];
-  const held = seg(t, T.grab - 0.06, T.grab) - seg(t, T.drop, T.drop + 0.12);
-  return (
-    <div className="abs" style={{ width: w, height: h, opacity: clamp(p * 1.5) * (1 - q), transform: `translate(${x + (1 - p) * L.panel.from[0] + q * L.panel.from[0] * 0.5}px,${y + (1 - p) * L.panel.from[1] + q * L.panel.from[1] * 0.5}px)` }}>
-      {rows.slice(0, L.panel.rows).map(([label, value, fill], i) => {
-        const on = i === 1 ? held : 0;
-        return (
-          <div key={label} className="relative overflow-hidden" style={{ height: row, marginBottom: L.panel.gap, borderRadius: row * 0.28, background: "#e7e7e4", transform: `scale(${1 + on * 0.02})` }}>
-            <div className="absolute inset-y-0 left-0" style={{ width: `${fill * 100}%`, background: i === 1 ? ORANGE : "#d3d3cf" }} />
-            {i === 1 && <div className="absolute rounded-full bg-white" style={{ width: 5, top: row * 0.24, bottom: row * 0.24, left: `calc(${fill * 100}% - 15px)` }} />}
-            <div className="absolute inset-0 flex items-center justify-between" style={{ padding: `0 ${row * 0.36}px`, fontSize: font, fontWeight: 520, letterSpacing: "-0.01em" }}>
-              <span style={{ color: i === 1 ? "#fff" : "#55555b" }}>{label}</span>
-              <span className="mono" style={{ color: "#303036" }}>{value}</span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function Editor({ t }: { t: number }) {
   const { x, y, w, h } = L.panel;
   const { font, line, pad, tab } = L.editor;
-  const p = seg(t, T.click + 0.12, T.click + 0.55, fast);
+  const p = seg(t, T.focus + 0.4, T.focus + 0.9, fast);
   const q = seg(t, T.leave - 0.05, T.leave + 0.3, (u) => u * u);
   if (p === 0 || q === 1) return null;
   const nudge = t > T.seat ? 5 * Math.exp(-(t - T.seat) * 16) * Math.cos((t - T.seat) * 45) : 0;
@@ -186,19 +187,12 @@ function Editor({ t }: { t: number }) {
 }
 
 function Pointer({ t }: { t: number }) {
-  const { panel, bar } = L;
-  const gx = (v: number) => panel.x + ((v - D.min) / (D.max - D.min)) * panel.w - 12;
-  const gy = panel.y + (panel.row + panel.gap) * 1 + panel.row * 0.55;
+  const { bar } = L;
   const cx = bar.x + bar.w - bar.btn / 2 - 14, cy = bar.y + bar.h * 0.56;
-  const a = seg(t, 4.02, T.grab - 0.08, inOut);
-  const b = seg(t, T.drop + 0.06, T.click - 0.06, inOut);
-  const c = seg(t, T.click + 0.2, T.click + 0.75, inOut);
-  let x = lerp(L.enter[0], gx(26), a), y = lerp(L.enter[1], gy, a) - arc(a) * 40;
-  if (t >= T.grab) x = gx(depthAt(t));
-  x = lerp(x, cx, b); y = lerp(y, cy, b) - arc(b) * 60;
-  x = lerp(x, cx + 90, c); y = lerp(y, cy + 160, c);
-  const press = seg(t, T.grab - 0.07, T.grab) - seg(t, T.drop, T.drop + 0.1) + seg(t, T.click - 0.067, T.click) - seg(t, T.click, T.click + 0.11);
-  const o = seg(t, 4.02, 4.15) * (1 - c);
+  const a = seg(t, T.focus + 0.45, T.click - 0.08, inOut), c = seg(t, T.click + 0.2, T.click + 0.75, inOut);
+  const x = lerp(L.enter[0], cx, a) + c * 90, y = lerp(L.enter[1], cy, a) - arc(a) * 50 + c * 160;
+  const press = seg(t, T.click - 0.067, T.click) - seg(t, T.click, T.click + 0.11);
+  const o = seg(t, T.focus + 0.45, T.focus + 0.6) * (1 - c);
   if (o === 0) return null;
   return (
     <svg className="abs" width={L.cursor} height={L.cursor} viewBox="0 0 24 24" style={{ opacity: o, transformOrigin: "17% 8%", transform: `translate(${x - L.cursor * 0.17}px,${y - L.cursor * 0.08}px) scale(${1 - press * 0.14})`, filter: "drop-shadow(0 4px 6px rgba(0,0,0,.28))" }}>
@@ -207,7 +201,7 @@ function Pointer({ t }: { t: number }) {
   );
 }
 
-const depthAt = (t: number) => track(t, [[T.grab, 26], [T.drop - 0.12, 60, inOut], [T.drop, 58, inOut]]);
+const DEPTH = 34;
 
 function UsageBar({ t, depth }: { t: number; depth: number }) {
   const { x, y, w, h, btn, font } = L.bar;
@@ -233,7 +227,7 @@ function UsageBar({ t, depth }: { t: number; depth: number }) {
       {t >= T.click + 0.1 && q > 0 && (
         <div className="abs" style={{ transformOrigin: "0 50%", opacity: q, transform: `translate(${lerp(from[0], to[0], u) + (1 - q) * L.panel.from[0]}px,${lerp(from[1], to[1], u) - lifted * L.bar.lift + (1 - q) * L.panel.from[1] + (u === 1 ? nudge : 0)}px) translateY(-50%) scale(${lerp(1, e.font / font, u) * (1 + lifted * 0.18)})` }}>
           <div style={{ padding: "8px 14px", margin: "-8px -14px", borderRadius: 12, background: `rgba(255,255,255,${clamp(lifted * 4)})`, boxShadow: `0 ${22 * lifted}px ${40 * lifted}px -10px rgba(0,0,0,${0.35 * lifted})` }}>
-            <Code text={usage(58)} size={font} />
+            <Code text={usage(DEPTH)} size={font} />
           </div>
         </div>
       )}
@@ -298,24 +292,30 @@ function Film({ t }: { t: number }) {
   const end = seg(t, T.leave, T.land, inOut);
   const tilt = track(t, [[0, 38], [0.6, 52, inOut], [T.leave, 52], [T.land - 0.08, 60, inOut]]);
   const turn = track(t, [[0, -58], [0.62, -25, inOut], [1, -24], [T.leave, -24], [T.land - 0.06, -45, inOut]]);
-  const depth = t < T.leave ? depthAt(t) : track(t, [[T.leave, 58], [T.land - 0.04, 5, inOut]]);
+  const depth = track(t, [[T.wall, 26], [T.focus, DEPTH], [T.leave, DEPTH], [T.land - 0.04, 5, inOut]]);
   const k = kOffset(tilt, turn, depth);
 
   // Camera: where the world's focus lands on screen, how close, how tilted.
   const go = seg(t, T.wall - 0.02, T.wall + 0.85, inOut), home = seg(t, T.focus, T.focus + 0.62, inOut);
-  const drift = seg(t, T.wall, T.focus + 0.3);
-  const wallScale = L.wallScale * lerp(1.04, 0.95, drift);
+  const drift = seg(t, T.wall, T.tour + 0.3);
+  // The walk: glide from card to card, easing back a little between them.
+  const near = seg(t, T.tour, T.tour + 0.5, inOut);
+  const spot = (n: 0 | 1) => track(t, [[T.tour, 0], ...tour.map(({ card: c }, i) => [at(i) + 0.44, (n ? Math.floor(c / 5) - 2 : (c % 5) - 2) * PITCH[n], inOut] as [number, number, typeof inOut]).flatMap((x, i) => [x, [at(i + 1), x[1]] as [number, number]]), [T.focus + 0.62, 0, inOut]]);
+  const fx = spot(0), fy = spot(1);
+  const step = clamp((t - T.tour) / STEP / 8) * 8, hop = step >= 1 && step < 8 ? arc(((step % 1) * STEP) / 0.44) : 0;
+  const wallScale = lerp(L.wallScale * lerp(1.04, 0.95, drift), L.near.s * (1 - 0.13 * hop) * (1 + 0.035 * (step % 1)), near);
   const markScale = (22.6 * mark.u) / (KEY * Math.SQRT2);
   const s = t < T.focus ? lerp(track(t, [[0, hero.close], [0.66, hero.s, inOut], [T.wall, hero.s * 0.97]]), wallScale, go) : t < T.leave ? lerp(wallScale, card.s, home) : lerp(card.s, markScale, end);
-  const rx = 36 * go * (1 - home), rz = lerp(-20, -13, drift) * go * (1 - home);
+  const rx = lerp(36, 9, near) * go * (1 - home), rz = lerp(lerp(-20, -13, drift), -3, near) * go * (1 - home);
   // On the K for the macro and for the ending, on the whole board between.
   const onK = t < 2 ? 1 - seg(t, 0.12, 0.7, inOut) : end;
   let sx = lerp(hero.x, wallAt[0], go), sy = lerp(hero.y, wallAt[1], go);
+  sx = lerp(sx, L.near.x, near); sy = lerp(sy, L.near.y, near);
   sx = lerp(sx, card.x, home); sy = lerp(sy, card.y, home);
   sx = lerp(sx, mark.x, end); sy = lerp(sy, mark.y - 5.5 * mark.u, end) - arc(end) * L.hop;
 
   // Chromium rasterises 3D layers at their own size; zoom keeps close-ups crisp.
-  const zoom = t < 1.3 ? 5 : t < 7.8 ? 2 : 3;
+  const zoom = t < 1.3 ? 5 : t < T.leave + 0.35 ? 2 : 3;
   const chrome = seg(t, T.wall, T.wall + 0.5) * (1 - seg(t, T.leave - 0.02, T.leave + 0.25));
   const cw = lerp(348, card.w / card.s, home), ch = lerp(268, card.h / card.s, home);
   const dy = lerp(0, card.dy / card.s, home);
@@ -325,7 +325,7 @@ function Film({ t }: { t: number }) {
     <div className="relative overflow-hidden" style={{ width: L.w, height: L.h, background: "radial-gradient(120% 90% at 60% 40%, #f8f8f7, #ecece9)" }}>
       <Mark t={t} part="stack" />
       <div className="absolute inset-0" style={{ perspective: 2400, perspectiveOrigin: `${sx}px ${sy}px` }}>
-        <div className="abs" style={{ transformStyle: "preserve-3d", transform: `translate(${sx}px,${sy}px) scale(${s}) rotateX(${rx}deg) rotateZ(${rz}deg)` }}>
+        <div className="abs" style={{ transformStyle: "preserve-3d", transform: `translate(${sx}px,${sy}px) scale(${s}) rotateX(${rx}deg) rotateZ(${rz}deg) translate(${-fx}px,${-fy}px)` }}>
           {showWall && wall.map((w, i) => w && <WallCard key={i} i={i} t={t} />)}
           <div className="abs rounded-[26px] bg-white" style={{ width: cw, height: ch, marginLeft: -cw / 2, marginTop: -ch / 2 + dy, opacity: chrome, borderRadius: lerp(26, 28 / card.s, home), boxShadow: "0 0 0 1px rgba(0,0,0,.06), 0 24px 48px -28px rgba(0,0,0,.3)" }} />
           <div className="abs" style={{ transform: `translate(${-k.x * onK}px,${-k.y * onK}px)`, opacity: 1 - seg(t, T.land, T.land + 0.05) }}>
@@ -335,16 +335,16 @@ function Film({ t }: { t: number }) {
           </div>
         </div>
       </div>
-      <div className="absolute inset-0" style={{ opacity: go * (1 - home), background: L.scrim }} />
+      <div className="absolute inset-0" style={{ opacity: go * (1 - near), background: L.scrim }} />
+      <div className="absolute inset-0" style={{ opacity: near * (1 - home), background: L.near.scrim }} />
       <Mark t={t} part="top" />
-      <Panel t={t} depth={depth} />
       <Editor t={t} />
       <UsageBar t={t} depth={depth} />
       <Pointer t={t} />
       <Headline t={t} from={-0.12} to={0.98} lines={["Components", "with weight."]} />
-      <Headline t={t} from={1.5} to={3.46} lines={["43 React", "components."]} note="In 2D and 3D." />
-      <Headline t={t} from={3.95} to={T.click - 0.1} lines={["Tune it", "live."]} />
-      <Headline t={t} from={T.click + 0.16} to={T.leave} lines={["Copy it.", "It’s yours."]} />
+      <Headline t={t} from={1.5} to={T.tour - 0.05} lines={["43 React", "components."]} note="In 2D and 3D." />
+      {tour.map(({ name, note }, i) => <Headline key={note} t={t} from={at(i) + 0.14} to={at(i + 1) - 0.08} lines={name} note={note} />)}
+      <Headline t={t} from={T.focus + 0.3} to={T.leave} lines={["Copy it.", "It’s yours."]} />
       <Lockup t={t} />
     </div>
   );
@@ -353,15 +353,10 @@ function Film({ t }: { t: number }) {
 /* ── Things that happen once, sent to the components as real input ── */
 
 const key = (type: string, k: string) => () => window.dispatchEvent(new KeyboardEvent(type, { key: k }));
-const click = (sel: string) => () => document.querySelector<HTMLElement>(sel)?.click();
-const hover = (sel: string) => () => {
-  const el = document.querySelector<HTMLElement>(sel);
-  el?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
-};
 const events: [number, () => void][] = [
   [T.meta, key("keydown", "Meta")], [T.shift, key("keydown", "Shift")], [T.k, key("keydown", "k")], [T.release, key("keyup", "Meta")],
-  [T.coin, click(".demo-7 button")], [T.dice, click(".demo-13 button")], [T.dice + 0.3, click(".demo-23 button")], [1.7, click(".demo-2 button")],
-  [T.layers, hover(".demo-16 button")], [T.price, click(".demo-9 button:last-of-type, .demo-9 [role=radio]:last-of-type")], [1.9, click(".demo-19 button")], [2.7, click(".demo-19 button")], [2.4, click(".demo-14 button")],
+  [1.35, click(".demo-7 button")], [1.55, click(".demo-13 button")], [1.7, click(".demo-2 button")], [1.85, click(".demo-23 button")], [1.95, click(".demo-17 button")], [2.1, click(".demo-16 button")],
+  ...tour.flatMap(({ act }, i) => act.map(([d, f]): [number, () => void] => [at(i) + d, f])),
   [T.again, key("keydown", "k")], [T.again + 0.16, key("keyup", "k")],
 ];
 

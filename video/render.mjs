@@ -11,13 +11,13 @@ import { parseArgs } from "node:util";
 const here = dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(import.meta.url)("playwright");
 const { values: o } = parseArgs({ options: { layout: { type: "string", default: "wide" }, stills: { type: "string" }, scale: { type: "string", default: "1" }, fps: { type: "string", default: "60" }, workers: { type: "string", default: "4" }, out: { type: "string" } } });
-const SECONDS = 10, fps = +o.fps, scale = +o.scale, frames = SECONDS * fps;
+const SECONDS = 16, fps = +o.fps, scale = +o.scale, frames = SECONDS * fps;
 const out = resolve(o.out ?? join(here, "dist/frames", o.layout));
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 // Fast camera moves are sampled four times over half a frame and averaged later.
-const BLUR = [[0.18, 0.56], [1.18, 1.78], [3.6, 4.05], [7.62, 8.16]];
+const BLUR = [[0.18, 0.56], [1.18, 1.78], ...Array.from({ length: 9 }, (_, i) => [2.75 + i + 0.08, 2.75 + i + 0.38]), [13.22, 13.76]];
 const SUB = 4;
 const blurred = (t) => !o.stills && fps === 60 && BLUR.some(([a, b]) => t >= a && t <= b);
 

@@ -1,6 +1,6 @@
 # MotionKit launch film
 
-Ten seconds, 60 fps, rendered frame by frame from the real components in `../app`. A keycap is pressed, joins the library, is tuned, gets copied into a page, and lands as the top layer of the MotionKit mark.
+Sixteen seconds, 60 fps, rendered frame by frame from the real components in `../app`. A keycap is pressed, joins the library, the camera visits eight components, the code is copied into a page, and lands as the top layer of the MotionKit mark.
 
 ```bash
 npm install --legacy-peer-deps

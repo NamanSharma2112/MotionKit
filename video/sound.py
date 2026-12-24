@@ -3,7 +3,7 @@ Every transient sits on the frame where the picture makes contact."""
 import sys, wave
 import numpy as np
 
-SR, SECONDS = 48000, 10
+SR, SECONDS = 48000, 16
 rng = np.random.default_rng(4)
 mix = np.zeros((SR * SECONDS, 2))
 
@@ -48,25 +48,29 @@ def air(at, length, gain, pan):
 thock(0.66, 128, 0.42, -0.1); thock(0.82, 136, 0.42, 0.15); thock(1.0, 96, 0.85, 0.3)
 tap(1.3, 900, 0.1, 0.2)
 air(1.05, 0.8, 0.075, 0.1)
-# The wall: dice, then the coin.
-for at, g, p in [(2.253, 0.2, 0.5), (2.303, 0.17, 0.55), (2.475, 0.08, 0.5), (2.553, 0.14, 0.7)]: tap(at, 620 + 260 * p, g, p, 0.016)
-ring(2.5, 0.075, 0.25); ring(2.775, 0.03, 0.25)
-air(3.5, 0.6, 0.06, 0.1)
-# Tuning: a detent every few units of depth, spaced like the drag itself.
-ease = lambda u: 4 * u**3 if u < 0.5 else 1 - (-2 * u + 2) ** 3 / 2
-tap(4.6, 1100, 0.1, 0.4)
-grid = np.linspace(0, 1, 2000); value = 26 + 34 * np.array([ease(u) for u in grid])
-for v in range(30, 60, 5): tap(4.6 + 0.58 * grid[np.argmax(value >= v)], 1500 + v * 14, 0.055, 0.35 + v / 200, 0.006)
-tap(5.3, 850, 0.09, 0.5)
+# The wall: coin and dice landing.
+for at, g, p in [(2.028, 0.14, 0.5), (2.078, 0.12, 0.55), (2.483, 0.1, 0.7)]: tap(at, 620 + 260 * p, g, p, 0.016)
+ring(1.97, 0.05, 0.25)
+# The tour: a breath of air per move, then whatever the component does.
+stop = lambda i: 2.75 + i
+for i in range(9): air(stop(i) - 0.02, 0.46, 0.05, 0.15 if i % 2 else -0.05)
+thock(stop(0) + 0.42, 70, 0.22, 0.2)
+ring(stop(1) + 0.78, 0.1, 0.25); ring(stop(1) + 0.9355, 0.035, 0.25)
+for k, f in enumerate([990, 1180, 1480]): tap(stop(2) + 0.4 + k * 0.13, f, 0.045, 0.1 + k * 0.2, 0.02)
+for k in range(4): tap(stop(3) + 0.36 + k * 0.15, 760 - k * 30, 0.06, -0.1 + k * 0.15, 0.008)
+tap(stop(4) + 0.24, 700, 0.08, 0.2); thock(stop(4) + 0.74, 210, 0.16, 0.25)
+tap(stop(5) + 0.2, 520, 0.12, 0.2, 0.03); tap(stop(5) + 0.58, 690, 0.12, 0.2, 0.03)
+for k in range(3): tap(stop(6) + 0.3 + k * 0.07, 480 + k * 140, 0.11, 0.25, 0.016)
+for at, g, p in [(0.598, 0.3, 0.2), (0.648, 0.26, 0.35), (0.766, 0.1, 0.25)]: tap(stop(7) + at, 600 + 260 * p, g, p, 0.018)
 # Copy, and the line seating in the file.
-tap(5.92, 1250, 0.3, 0.3); tap(5.99, 1700, 0.1, 0.3, 0.007)
-thock(6.5, 190, 0.34, 0.5); tap(6.5, 1500, 0.14, 0.5)
-thock(6.95, 96, 0.5, 0.1)
+tap(11.85, 1250, 0.3, 0.3); tap(11.92, 1700, 0.1, 0.3, 0.007)
+thock(12.4, 190, 0.34, 0.5); tap(12.4, 1500, 0.14, 0.5)
+thock(12.7, 96, 0.5, 0.1)
 # The key becomes the mark: quiet, two layers arriving, then the landing.
-tap(8.02, 420, 0.1, -0.05, 0.02); tap(8.13, 520, 0.11, 0.05, 0.02)
-thock(8.3, 78, 1.0, 0.0)
-n = int(1.5 * SR)
-put(8.42, sum(a * tone(n, f) * env(n, 0.03, d) for f, a, d in [(311.1, 1, 0.42), (466.2, 0.6, 0.36), (622.3, 0.35, 0.3)]), 0.05, 0.0)
+tap(13.62, 420, 0.1, -0.05, 0.02); tap(13.73, 520, 0.11, 0.05, 0.02)
+thock(13.9, 78, 1.0, 0.0)
+n = int(1.8 * SR)
+put(14.02, sum(a * tone(n, f) * env(n, 0.03, d) for f, a, d in [(311.1, 1, 0.42), (466.2, 0.6, 0.36), (622.3, 0.35, 0.3)]), 0.05, 0.0)
 
 fade = int(0.25 * SR); mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
 mix *= 0.7 / np.abs(mix).max()

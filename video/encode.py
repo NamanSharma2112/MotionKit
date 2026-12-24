@@ -30,7 +30,7 @@ ff = subprocess.Popen(
      "-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p",
      "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-r", "60", "-g", "120",
      "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-     "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-t", "10", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+     "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-t", "16", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
 with ThreadPoolExecutor(os.cpu_count()) as pool:
     for start in range(0, count, 24):
         for frame in pool.map(load, range(start, min(start + 24, count))):
