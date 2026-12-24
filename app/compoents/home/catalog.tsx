@@ -2,47 +2,53 @@
 
 import React from "react";
 import type { DialConfig } from "dialkit";
-import Gooey from "../Gooey";
-import TextScramble from "../TextScramble";
-import BunnyIcon from "../BunnyIcon";
-import SmoothButton from "../button";
-import StaggeredList from "../StaggeredList";
-import MagneticButton from "../MagneticButton";
-import AnimatedCounter from "../AnimatedCounter";
-import ParallaxTiltCard from "../ParallaxTiltCard";
-import ScrollReveal from "../ScrollReveal";
-import Typewriter from "../Typewriter";
-import LetterSwap from "../LetterSwap";
-import SquigglyText from "../SquigglyText";
-import CharacterCounter from "../CharacterCounter";
-import AnimatePresenceModes from "../AnimatePresenceModes";
-import StackedCards from "../StackedCards";
-import PlayPauseMorph from "../PlayPauseMorph";
-import GooeyDropdown from "../GooeyDropdown";
-import Name from "../Name";
+import dynamic from "next/dynamic";
+import { componentMeta, componentSlugs, type CategoryId } from "../site";
 
-import {
-  gooeyCode,
-  textScrambleCode,
-  smoothButtonCode,
-  staggeredListCode,
-  magneticButtonCode,
-  animatedCounterCode,
-  parallaxTiltCardCode,
-  scrollRevealCode,
-  typewriterCode,
-  letterSwapCode,
-  squigglyTextCode,
-  bunnyIconCode,
-  characterCounterCode,
-  animatePresenceModesCode,
-  stackedCardsCode,
-  playPauseMorphCode,
-  gooeyDropdownCode,
-  nameCode,
-} from "../componentCodes";
-
-import { componentMeta } from "../site";
+/* Each demo is its own chunk, loaded when its card is about to be seen. */
+const Gooey = dynamic(() => import("../Gooey"));
+const TextScramble = dynamic(() => import("../TextScramble"));
+const BunnyIcon = dynamic(() => import("../BunnyIcon"));
+const SmoothButton = dynamic(() => import("../button"));
+const StaggeredList = dynamic(() => import("../StaggeredList"));
+const MagneticButton = dynamic(() => import("../MagneticButton"));
+const AnimatedCounter = dynamic(() => import("../AnimatedCounter"));
+const ParallaxTiltCard = dynamic(() => import("../ParallaxTiltCard"));
+const ScrollReveal = dynamic(() => import("../ScrollReveal"));
+const Typewriter = dynamic(() => import("../Typewriter"));
+const LetterSwap = dynamic(() => import("../LetterSwap"));
+const SquigglyText = dynamic(() => import("../SquigglyText"));
+const CharacterCounter = dynamic(() => import("../CharacterCounter"));
+const AnimatePresenceModes = dynamic(() => import("../AnimatePresenceModes"));
+const StackedCards = dynamic(() => import("../StackedCards"));
+const PlayPauseMorph = dynamic(() => import("../PlayPauseMorph"));
+const GooeyDropdown = dynamic(() => import("../GooeyDropdown"));
+const Name = dynamic(() => import("../Name"));
+const ChromeBlob = dynamic(() => import("../kit/ChromeBlob"));
+const DotGlobe = dynamic(() => import("../kit/DotGlobe"));
+const RingGallery = dynamic(() => import("../kit/RingGallery"));
+const CoinFlip = dynamic(() => import("../kit/CoinFlip"));
+const Keycaps = dynamic(() => import("../kit/Keycaps"));
+const CreditCard3D = dynamic(() => import("../kit/CreditCard3D"));
+const DiceRoll = dynamic(() => import("../kit/DiceRoll"));
+const SplitFlap = dynamic(() => import("../kit/SplitFlap"));
+const CoverFlow = dynamic(() => import("../kit/CoverFlow"));
+const WheelPicker = dynamic(() => import("../kit/WheelPicker"));
+const LayerStack = dynamic(() => import("../kit/LayerStack"));
+const HoldButton = dynamic(() => import("../kit/HoldButton"));
+const SlideToConfirm = dynamic(() => import("../kit/SlideToConfirm"));
+const LikeButton = dynamic(() => import("../kit/LikeButton"));
+const OtpInput = dynamic(() => import("../kit/OtpInput"));
+const ElasticSlider = dynamic(() => import("../kit/ElasticSlider"));
+const ReorderList = dynamic(() => import("../kit/ReorderList"));
+const Dock = dynamic(() => import("../kit/Dock"));
+const MorphMenu = dynamic(() => import("../kit/MorphMenu"));
+const TooltipGroup = dynamic(() => import("../kit/TooltipGroup"));
+const RollingPrice = dynamic(() => import("../kit/RollingPrice"));
+const ThinkingText = dynamic(() => import("../kit/ThinkingText"));
+const DynamicIsland = dynamic(() => import("../kit/DynamicIsland"));
+const ToastStack = dynamic(() => import("../kit/ToastStack"));
+const AvatarGroup = dynamic(() => import("../kit/AvatarGroup"));
 
 export type Props = Record<string, unknown>;
 type Values = Record<string, unknown>;
@@ -58,7 +64,8 @@ export type CatalogItem = {
   slug: string;
   title: string;
   description: string;
-  code: string;
+  category: CategoryId;
+  isNew?: boolean;
   /** Component name as exported from its file, used in usage snippets. */
   component: string;
   /** Suggested file name when pasting into a project. */
@@ -67,6 +74,8 @@ export type CatalogItem = {
   replay?: boolean;
   /** Scale applied to the live preview so large demos fit the card. */
   scale?: number;
+  /** Scale on the component's own page, where there is more room. */
+  stageScale?: number;
   /** Props the demo renders with. */
   props: Props;
   tweak?: Tweak;
@@ -105,11 +114,27 @@ const as = <P,>(p: Props) => p as unknown as P;
 
 const KATAKANA = "アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュル";
 
-/* Every live component on the homepage, in grid order. */
-export const catalog: CatalogItem[] = [
+/** Shorthand for a time-based spring in a tweak panel. */
+const timed = (visualDuration: number, bounce: number) => ({
+  type: "spring" as const,
+  visualDuration,
+  bounce,
+});
+/* Most new components take the two spring values as separate props. */
+const springProps = (v: unknown, base: { visualDuration: number; bounce: number }) => {
+  const s = spring(v);
+  return { visualDuration: s.visualDuration ?? base.visualDuration, bounce: s.bounce ?? base.bounce };
+};
+/* Panels whose controls match the props one to one. */
+const same = (v: Values) => {
+  const { replay: _replay, ...rest } = v;
+  void _replay;
+  return rest;
+};
+
+const items: CatalogItem[] = [
   {
     ...meta("svg-gradient-trace", "Name"),
-    code: nameCode,
     scale: 0.8,
     props: {},
     tweak: {
@@ -120,7 +145,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("play-pause-morph", "PlayPauseMorph"),
-    code: playPauseMorphCode,
     props: {},
     tweak: {
       config: { spring: { type: "spring", stiffness: 300, damping: 22, mass: 0.8 }, showLabel: true },
@@ -130,7 +154,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("gooey-dropdown", "GooeyDropdown"),
-    code: gooeyDropdownCode,
     props: {},
     tweak: {
       config: {
@@ -154,7 +177,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("animated-counter", "AnimatedCounter"),
-    code: animatedCounterCode,
     replay: true,
     scale: 0.8,
     props: { duration: 2, target: 18, label: "Components", suffix: "" },
@@ -181,7 +203,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("character-counter", "CharacterCounter"),
-    code: characterCounterCode,
     scale: 0.7,
     props: {},
     tweak: {
@@ -206,7 +227,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("animate-presence-modes", "AnimatePresenceModes"),
-    code: animatePresenceModesCode,
     scale: 0.7,
     props: {},
     tweak: {
@@ -217,7 +237,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("stacked-cards", "StackedCards"),
-    code: stackedCardsCode,
     scale: 0.55,
     props: {},
     tweak: {
@@ -240,7 +259,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("gooey-search", "Gooey"),
-    code: gooeyCode,
     scale: 0.85,
     props: {},
     tweak: {
@@ -261,7 +279,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("text-scramble", "TextScramble"),
-    code: textScrambleCode,
     replay: true,
     props: { text: "MotionKit", delay: 50 },
     tweak: {
@@ -291,7 +308,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("staggered-list", "StaggeredList"),
-    code: staggeredListCode,
     replay: true,
     scale: 0.85,
     props: { staggerDelay: 0.08, direction: "up" },
@@ -318,7 +334,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("smooth-button", "SmoothButton"),
-    code: smoothButtonCode,
     props: {},
     tweak: {
       config: {
@@ -340,7 +355,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("typewriter", "Typewriter"),
-    code: typewriterCode,
     replay: true,
     scale: 0.8,
     props: { typeSpeed: 80, pauseDuration: 1500 },
@@ -363,7 +377,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("magnetic-button", "MagneticButton"),
-    code: magneticButtonCode,
     scale: 0.8,
     props: { strength: 0.4 },
     tweak: {
@@ -378,7 +391,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("letter-swap", "LetterSwap"),
-    code: letterSwapCode,
     props: { words: ["Motion", "Design", "Create", "Morph!"], interval: 2500, stiffness: 120, damping: 18 },
     tweak: {
       config: {
@@ -406,7 +418,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("parallax-tilt-card", "ParallaxTiltCard"),
-    code: parallaxTiltCardCode,
     scale: 0.55,
     props: { maxTilt: 20, glare: true },
     tweak: {
@@ -429,7 +440,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("scroll-reveal", "ScrollReveal"),
-    code: scrollRevealCode,
     replay: true,
     props: { direction: "up", delay: 0.1 },
     tweak: {
@@ -457,7 +467,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("squiggly-text", "SquigglyText"),
-    code: squigglyTextCode,
     props: { text: "Wiggly!", speed: 0.4, scale: 6, baseFrequency: 0.02 },
     tweak: {
       config: {
@@ -476,7 +485,6 @@ export const catalog: CatalogItem[] = [
   },
   {
     ...meta("bunny-mascot", "BunnyIcon"),
-    code: bunnyIconCode,
     props: { size: 140 },
     tweak: {
       config: {
@@ -487,9 +495,285 @@ export const catalog: CatalogItem[] = [
     },
     render: (p) => <BunnyIcon {...as<React.ComponentProps<typeof BunnyIcon>>(p)} />,
   },
+  {
+    ...meta("chrome-blob", "ChromeBlob"),
+    stageScale: 1.35,
+    props: {},
+    tweak: {
+      config: { tint: "#3b6dff", speed: [1, 0, 3, 0.1], goo: [0.55, 0.1, 1, 0.05], size: [260, 160, 320, 10] },
+      toProps: same,
+    },
+    render: (p) => <ChromeBlob {...as<React.ComponentProps<typeof ChromeBlob>>(p)} />,
+  },
+  {
+    ...meta("dot-globe", "DotGlobe"),
+    scale: 0.95,
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { accent: "#2f7bff", size: [300, 200, 320, 10], dots: [3600, 1500, 9000, 100], speed: [12, 0, 60, 1], tilt: [18, -45, 45, 1] },
+      toProps: same,
+    },
+    render: (p) => <DotGlobe {...as<React.ComponentProps<typeof DotGlobe>>(p)} />,
+  },
+  {
+    ...meta("ring-gallery", "RingGallery"),
+    scale: 0.72,
+    stageScale: 1.2,
+    props: {},
+    tweak: {
+      config: { cardWidth: [120, 80, 160, 2], cardHeight: [160, 100, 220, 2], gap: [16, 0, 60, 1], speed: [10, 0, 60, 1], tilt: [-8, -30, 30, 1] },
+      toProps: same,
+    },
+    render: (p) => <RingGallery {...as<React.ComponentProps<typeof RingGallery>>(p)} />,
+  },
+  {
+    ...meta("coin-flip", "CoinFlip"),
+    scale: 0.85,
+    stageScale: 1.2,
+    props: {},
+    tweak: {
+      config: { size: [132, 80, 160, 2], thickness: [12, 4, 28, 1], height: [120, 40, 180, 5], spins: [4, 1, 10, 1], duration: [1.1, 0.4, 2.5, 0.05], heads: "1", tails: "★" },
+      toProps: same,
+    },
+    render: (p) => <CoinFlip {...as<React.ComponentProps<typeof CoinFlip>>(p)} />,
+  },
+  {
+    ...meta("keycaps", "Keycaps"),
+    scale: 0.86,
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { size: [72, 48, 96, 2], depth: [26, 10, 48, 1], travel: [14, 2, 30, 1], tilt: [52, 0, 70, 1], turn: [-24, -60, 60, 1] },
+      toProps: same,
+    },
+    render: (p) => <Keycaps {...as<React.ComponentProps<typeof Keycaps>>(p)} />,
+  },
+  {
+    ...meta("credit-card-3d", "CreditCard3D"),
+    scale: 0.8,
+    stageScale: 1.25,
+    props: {},
+    tweak: {
+      config: { name: "Ana Ruiz", last4: "4242", brand: "Northbank", tilt: [14, 0, 30, 1] },
+      toProps: same,
+    },
+    render: (p) => <CreditCard3D {...as<React.ComponentProps<typeof CreditCard3D>>(p)} />,
+  },
+  {
+    ...meta("dice-roll", "DiceRoll"),
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { color: "#ef4444", count: [2, 1, 3, 1], size: [64, 40, 80, 2], turns: [2, 1, 5, 1], spring: timed(0.9, 0.22) },
+      toProps: (v) => {
+        const { spring: s, ...rest } = v;
+        return { ...rest, ...springProps(s, { visualDuration: 0.9, bounce: 0.22 }) };
+      },
+    },
+    render: (p) => <DiceRoll {...as<React.ComponentProps<typeof DiceRoll>>(p)} />,
+  },
+  {
+    ...meta("split-flap", "SplitFlap"),
+    scale: 0.62,
+    stageScale: 1.15,
+    props: {},
+    tweak: {
+      config: { messages: "LISBON  09:40, KYOTO   11:15, OSLO    12:05, BOARDING NOW!", interval: [3600, 1500, 8000, 100], flipTime: [0.11, 0.04, 0.3, 0.01], stagger: [0.045, 0, 0.15, 0.005] },
+      toProps: (v) => ({ ...v, messages: list(v.messages) }),
+    },
+    render: (p) => <SplitFlap {...as<React.ComponentProps<typeof SplitFlap>>(p)} />,
+  },
+  {
+    ...meta("cover-flow", "CoverFlow"),
+    scale: 0.66,
+    stageScale: 1.1,
+    props: {},
+    tweak: {
+      config: { size: [168, 100, 200, 4], angle: [58, 0, 80, 1], spacing: [46, 20, 90, 1], spring: timed(0.45, 0.12) },
+      toProps: (v) => {
+        const { spring: s, ...rest } = v;
+        return { ...rest, ...springProps(s, { visualDuration: 0.45, bounce: 0.12 }) };
+      },
+    },
+    render: (p) => <CoverFlow {...as<React.ComponentProps<typeof CoverFlow>>(p)} />,
+  },
+  {
+    ...meta("wheel-picker", "WheelPicker"),
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { itemHeight: [38, 28, 48, 1], visible: [5, 3, 7, 2] },
+      toProps: same,
+    },
+    render: (p) => <WheelPicker {...as<React.ComponentProps<typeof WheelPicker>>(p)} />,
+  },
+  {
+    ...meta("layer-stack", "LayerStack"),
+    scale: 0.86,
+    stageScale: 1.35,
+    props: {},
+    tweak: {
+      config: { size: [168, 120, 200, 4], gap: [58, 20, 90, 1], rest: [14, 0, 40, 1] },
+      toProps: same,
+    },
+    render: (p) => <LayerStack {...as<React.ComponentProps<typeof LayerStack>>(p)} />,
+  },
+  {
+    ...meta("hold-button", "HoldButton"),
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { label: "Hold to delete", doneLabel: "Deleted", holdTime: [1.2, 0.3, 3, 0.1], resetAfter: [1600, 500, 5000, 100] },
+      toProps: same,
+    },
+    render: (p) => <HoldButton {...as<React.ComponentProps<typeof HoldButton>>(p)} />,
+  },
+  {
+    ...meta("slide-to-confirm", "SlideToConfirm"),
+    scale: 0.9,
+    stageScale: 1.3,
+    props: {},
+    tweak: {
+      config: { label: "Slide to pay", doneLabel: "Payment sent", width: [280, 220, 340, 5], threshold: [0.85, 0.4, 1, 0.05], resetAfter: [2000, 500, 5000, 100] },
+      toProps: same,
+    },
+    render: (p) => <SlideToConfirm {...as<React.ComponentProps<typeof SlideToConfirm>>(p)} />,
+  },
+  {
+    ...meta("like-button", "LikeButton"),
+    scale: 1.1,
+    stageScale: 1.6,
+    props: {},
+    tweak: {
+      config: { count: [128, 0, 9999, 1], particles: [12, 4, 24, 1], spread: [34, 16, 70, 1] },
+      toProps: same,
+    },
+    render: (p) => <LikeButton {...as<React.ComponentProps<typeof LikeButton>>(p)} />,
+  },
+  {
+    ...meta("otp-input", "OtpInput"),
+    scale: 0.85,
+    stageScale: 1.3,
+    props: {},
+    tweak: {
+      config: { length: [6, 4, 7, 1] },
+      toProps: same,
+    },
+    render: (p) => <OtpInput {...as<React.ComponentProps<typeof OtpInput>>(p)} />,
+  },
+  {
+    ...meta("elastic-slider", "ElasticSlider"),
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { label: "Volume", stretch: [28, 0, 60, 1], step: [1, 1, 25, 1] },
+      toProps: same,
+    },
+    render: (p) => <ElasticSlider {...as<React.ComponentProps<typeof ElasticSlider>>(p)} />,
+  },
+  {
+    ...meta("reorder-list", "ReorderList"),
+    scale: 0.9,
+    stageScale: 1.2,
+    props: {},
+    render: (p) => <ReorderList {...as<React.ComponentProps<typeof ReorderList>>(p)} />,
+  },
+  {
+    ...meta("dock", "Dock"),
+    scale: 0.9,
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { size: [44, 32, 60, 1], magnify: [1.6, 1, 2.2, 0.05], reach: [120, 40, 240, 5] },
+      toProps: same,
+    },
+    render: (p) => <Dock {...as<React.ComponentProps<typeof Dock>>(p)} />,
+  },
+  {
+    ...meta("morph-menu", "MorphMenu"),
+    stageScale: 1.25,
+    props: {},
+    tweak: {
+      config: { label: "Create", width: [224, 180, 300, 2], spring: timed(0.35, 0.18) },
+      toProps: (v) => {
+        const { spring: s, ...rest } = v;
+        return { ...rest, ...springProps(s, { visualDuration: 0.35, bounce: 0.18 }) };
+      },
+    },
+    render: (p) => <div style={{ height: 176 }}><MorphMenu {...as<React.ComponentProps<typeof MorphMenu>>(p)} /></div>,
+  },
+  {
+    ...meta("tooltip-group", "TooltipGroup"),
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { delay: [250, 0, 1000, 25] },
+      toProps: same,
+    },
+    render: (p) => <TooltipGroup {...as<React.ComponentProps<typeof TooltipGroup>>(p)} />,
+  },
+  {
+    ...meta("rolling-price", "RollingPrice"),
+    stageScale: 1.35,
+    props: {},
+    tweak: {
+      config: { plan: "Pro", monthly: [24, 1, 200, 1], yearly: [190, 10, 2000, 5], currency: { type: "select", options: ["USD", "EUR", "INR", "JPY"] } },
+      toProps: same,
+    },
+    render: (p) => <RollingPrice {...as<React.ComponentProps<typeof RollingPrice>>(p)} />,
+  },
+  {
+    ...meta("thinking-text", "ThinkingText"),
+    stageScale: 1.5,
+    props: {},
+    tweak: {
+      config: { steps: "Reading your files, Comparing options, Writing the answer, Checking the details", interval: [2600, 800, 6000, 100], shimmer: [1.8, 0.5, 5, 0.1], done: false, doneLabel: "Done" },
+      toProps: (v) => ({ ...v, steps: list(v.steps) }),
+    },
+    render: (p) => <ThinkingText {...as<React.ComponentProps<typeof ThinkingText>>(p)} />,
+  },
+  {
+    ...meta("dynamic-island", "DynamicIsland"),
+    scale: 0.86,
+    stageScale: 1.3,
+    props: {},
+    tweak: {
+      config: { spring: timed(0.45, 0.28) },
+      toProps: (v) => {
+        const { spring: s, ...rest } = v;
+        return { ...rest, ...springProps(s, { visualDuration: 0.45, bounce: 0.28 }) };
+      },
+    },
+    render: (p) => <DynamicIsland {...as<React.ComponentProps<typeof DynamicIsland>>(p)} />,
+  },
+  {
+    ...meta("toast-stack", "ToastStack"),
+    scale: 0.86,
+    stageScale: 1.15,
+    props: {},
+    tweak: {
+      config: { buttonLabel: "Show toast", duration: [4500, 1500, 10000, 100], visible: [3, 1, 4, 1] },
+      toProps: same,
+    },
+    render: (p) => <ToastStack {...as<React.ComponentProps<typeof ToastStack>>(p)} />,
+  },
+  {
+    ...meta("avatar-group", "AvatarGroup"),
+    stageScale: 1.4,
+    props: {},
+    tweak: {
+      config: { max: [5, 2, 7, 1], size: [48, 32, 64, 1], lift: [12, 0, 30, 1] },
+      toProps: same,
+    },
+    render: (p) => <AvatarGroup {...as<React.ComponentProps<typeof AvatarGroup>>(p)} />,
+  },
 ];
 
-export const catalogBySlug = Object.fromEntries(catalog.map((c) => [c.slug, c])) as Record<
+export const catalogBySlug = Object.fromEntries(items.map((c) => [c.slug, c])) as Record<
   string,
   CatalogItem
 >;
+
+/* Same items, in the order set by `componentMeta`. */
+export const catalog: CatalogItem[] = componentSlugs.map((slug) => catalogBySlug[slug]).filter(Boolean);

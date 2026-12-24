@@ -38,7 +38,7 @@ export function Playgrounds() {
 const principles = [
   { title: "Spring physics", desc: "Stiffness and damping instead of guessed durations, so motion settles the way objects do." },
   { title: "Interruptible", desc: "Change your mind mid-gesture and the animation follows from where it is." },
-  { title: "One file each", desc: "No package to install or keep up to date. The code is yours to edit." },
+  { title: "One file each", desc: "No library to keep up to date. The code lands in your project and is yours to edit." },
   { title: "Tunable live", desc: "Every component exposes its springs and timings as props you can dial in on this page." },
   { title: "Light and dark", desc: "Each demo is checked against both themes before it ships." },
   { title: "Small details", desc: "Blur on crossfades, press feedback and staggered entrances come built in." },
@@ -77,11 +77,11 @@ const faqs = [
   },
   {
     q: "How do I add a component?",
-    a: "Hover a card and press the copy icon. Paste the code into a new file in your project, then import it like any other component.",
+    a: "Open a component and run its install command, which uses the shadcn CLI. Or copy the code, paste it into a new file and import it like any other component.",
   },
   {
     q: "What does it depend on?",
-    a: "React and Motion (formerly Framer Motion). Most components are styled with Tailwind CSS classes, which you can swap for your own styles.",
+    a: "React and Motion (formerly Framer Motion), and Lucide where there are icons. Most components are styled with Tailwind CSS classes, which you can swap for your own styles. The 3D pieces use CSS, canvas or WebGL directly, so there is no three.js to install.",
   },
   {
     q: "Can I change how an animation feels?",
@@ -196,7 +196,7 @@ export function ClosingCta() {
       </h2>
       <p className="mk-lead">Grab a component, paste it in, and tune the spring until it feels right.</p>
       <div className="mk-hero-ctas">
-        <Link href="#components" className="mk-btn mk-btn-primary">
+        <Link href="/components" className="mk-btn mk-btn-primary">
           <LayoutGrid size={15} /> Browse components
         </Link>
         <Link href="/templates" className="mk-btn mk-btn-ghost">

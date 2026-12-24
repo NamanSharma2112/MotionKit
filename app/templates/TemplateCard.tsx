@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import type { ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
-
-const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+import { useCopy } from "../compoents/home/preview";
+import { loadSource, prefetchSource } from "../compoents/home/source";
 
 /* A large homepage-style card: live preview on top, title, description and a
    copy button underneath. */
@@ -12,7 +11,6 @@ export default function TemplateCard({
   id,
   title,
   description,
-  code,
   tags,
   previewClassName = "",
   children,
@@ -20,39 +18,15 @@ export default function TemplateCard({
   id: string;
   title: string;
   description: string;
-  code: string;
   tags?: string[];
   previewClassName?: string;
   children: ReactNode;
 }) {
-  const reduceMotion = useReducedMotion();
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-    } catch {
-      return;
-    }
-    setCopied(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 1600);
-  };
+  const { copied: copiedKey, copy } = useCopy();
+  const copied = copiedKey !== null;
 
   return (
-    <motion.article
-      id={id}
-      className="mk-card"
-      initial={{ opacity: 0, transform: reduceMotion ? "none" : "translateY(12px)" }}
-      whileInView={{ opacity: 1, transform: "translateY(0px)" }}
-      viewport={{ once: true, margin: "-60px 0px" }}
-      transition={{ duration: 0.5, ease: EASE_OUT }}
-    >
+    <article id={id} className="mk-card" onPointerEnter={() => prefetchSource(id)}>
       <div className={`mk-card-preview ${previewClassName}`} style={{ height: "auto" }}>
         {children}
       </div>
@@ -74,7 +48,7 @@ export default function TemplateCard({
         <button
           type="button"
           className="mk-btn mk-btn-ghost mk-btn-sm shrink-0 self-start sm:self-auto"
-          onClick={copy}
+          onClick={() => copy("code", loadSource(id))}
           aria-label={copied ? "Copied" : `Copy ${title} code`}
         >
           <span className="mk-swap" data-state={copied ? "b" : "a"}>
@@ -84,6 +58,6 @@ export default function TemplateCard({
           {copied ? "Copied" : "Copy code"}
         </button>
       </div>
-    </motion.article>
+    </article>
   );
 }

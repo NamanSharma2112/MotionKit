@@ -1,13 +1,12 @@
 "use client";
 
-
-import { editProfileCode } from "../compoents/EditProfileModalCode";
-import { appleAccordionCode, workspaceDashboardCode } from "../compoents/componentCodes";
-import EditProfileModal from "../compoents/EditProfileModal";
-import AppleAccordion from "../compoents/apple-accordion/AppleAccordion";
-import WorkspaceDashboard from "../compoents/templates/WorkspaceDashboard";
+import dynamic from "next/dynamic";
 import PageHeader from "../compoents/ui/PageHeader";
 import TemplateCard from "./TemplateCard";
+
+const WorkspaceDashboard = dynamic(() => import("../compoents/templates/WorkspaceDashboard"));
+const EditProfileModal = dynamic(() => import("../compoents/EditProfileModal"));
+const AppleAccordion = dynamic(() => import("../compoents/apple-accordion/AppleAccordion"));
 
 export default function TemplatesPage() {
   return (
@@ -22,7 +21,6 @@ export default function TemplatesPage() {
           id="workspace-dashboard"
           title="Workspace dashboard"
           description="A calm project workspace where every control works: tick off tasks, create and invite from popovers, change project status and jump anywhere with the command palette (/ or ⌘K)."
-          code={workspaceDashboardCode}
           tags={["framer-motion", "dashboard", "command palette"]}
           previewClassName="items-stretch p-1.5 sm:p-2"
         >
@@ -33,7 +31,6 @@ export default function TemplatesPage() {
           id="edit-profile"
           title="Edit profile modal"
           description="A profile form with a live preview card. Click it to expand into a modal with a shared-layout transition; the preview updates as you type."
-          code={editProfileCode}
           tags={["framer-motion", "layoutId", "portal"]}
           previewClassName="min-h-[520px] px-4 py-10 sm:px-10"
         >
@@ -44,7 +41,6 @@ export default function TemplatesPage() {
           id="apple-accordion"
           title="Apple accordion"
           description="A physics-based expandable accordion inspired by apple.com, with a media panel that crossfades between items."
-          code={appleAccordionCode}
           tags={["framer-motion", "spring", "accordion"]}
         >
           <AppleAccordion />

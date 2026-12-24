@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CornerDownLeft, Home, LayoutGrid, Moon, Search } from "lucide-react";
-import { componentMeta, playgrounds, templatesLink } from "../site";
+import { componentHref, componentMeta, playgrounds, templatesLink } from "../site";
 import { useTheme } from "../theme";
 
 type Entry = {
@@ -51,7 +51,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         title: m.title,
         hint: m.description,
         icon: <LayoutGrid size={15} />,
-        run: go(`/#${slug}`),
+        run: go(componentHref(slug)),
       })),
       {
         id: "theme",

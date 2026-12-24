@@ -11,8 +11,13 @@ function read(): Theme {
 }
 
 export function applyTheme(theme: Theme, persist = true) {
-  document.documentElement.classList.toggle("dark", theme === "dark");
-  document.documentElement.classList.toggle("light", theme === "light");
+  const root = document.documentElement;
+  // Switch every surface in the same frame instead of fading thousands of them.
+  root.classList.add("mk-switching");
+  root.classList.toggle("dark", theme === "dark");
+  root.classList.toggle("light", theme === "light");
+  void root.offsetHeight;
+  requestAnimationFrame(() => root.classList.remove("mk-switching"));
   if (persist) {
     try {
       localStorage.setItem("theme", theme);
