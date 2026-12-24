@@ -1,0 +1,13 @@
+{
+  "name": "motionkit-film",
+  "private": true,
+  "description": "The 10-second MotionKit launch film, rendered frame by frame from the real components.",
+  "scripts": {
+    "build": "node build.mjs",
+    "render": "node build.mjs && node render.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "geist": "^1.4.2"
+  }
+}
