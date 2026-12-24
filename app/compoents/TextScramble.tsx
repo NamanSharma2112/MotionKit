@@ -25,8 +25,8 @@ const BlurScramble = ({
   const reduceMotion = useReducedMotion();
   const [displayText, setDisplayText] = useState("");
   const [isFinished, setIsFinished] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const loopTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startRef = useRef<() => void>(() => {});
 
   const startScramble = useCallback(() => {

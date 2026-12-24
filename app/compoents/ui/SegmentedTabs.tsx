@@ -33,8 +33,8 @@ export default function SegmentedTabs<T extends string>({
       const overlay = overlayRef.current;
       const el = itemRefs.current[index];
       if (!list || !overlay || !el) return;
-      const left = el.offsetLeft;
-      const right = list.offsetWidth - (left + el.offsetWidth);
+      const left = el.offsetLeft - overlay.offsetLeft;
+      const right = overlay.offsetWidth - (left + el.offsetWidth);
       overlay.style.clipPath = `inset(0 ${right}px 0 ${left}px round 999px)`;
     };
     measure();

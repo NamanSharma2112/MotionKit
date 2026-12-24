@@ -1,4 +1,4 @@
-import { LayoutGrid } from "lucide-react";
+import { ArrowRight, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import Hero from "./compoents/home/Hero";
 import HeroCollage from "./compoents/home/HeroCollage";
@@ -6,8 +6,25 @@ import ImportLine from "./compoents/home/ImportLine";
 import ComponentGrid from "./compoents/home/ComponentGrid";
 import Spotlight from "./compoents/home/Spotlight";
 import { ClosingCta, Faq, Playgrounds, Principles } from "./compoents/home/Sections";
+import { componentSlugs } from "./compoents/site";
 import { GithubIcon } from "./compoents/home/icons";
-import { TweakRoot } from "./compoents/home/tweak";
+import TweakHost from "./compoents/home/TweakHost";
+
+/* A taste of the library; the rest lives on /components. */
+const FEATURED = [
+  "dot-globe",
+  "keycaps",
+  "dock",
+  "chrome-blob",
+  "dynamic-island",
+  "ring-gallery",
+  "rolling-price",
+  "coin-flip",
+  "slide-to-confirm",
+  "wheel-picker",
+  "toast-stack",
+  "layer-stack",
+];
 
 export default function Home() {
   return (
@@ -25,12 +42,12 @@ export default function Home() {
               with motion built in
             </h2>
             <p className="mk-lead">
-              Buttons, counters, menus, text effects and SVG tricks. Every card is the real
-              component running live.
+              Globes, coins, docks, sliders and menus. Every card is the real component running
+              live, in 2D and 3D.
             </p>
             <div className="mk-hero-ctas">
-              <Link href="#gooey-search" className="mk-btn mk-btn-primary">
-                <LayoutGrid size={15} /> Start with Gooey search
+              <Link href="/components" className="mk-btn mk-btn-primary">
+                <LayoutGrid size={15} /> See all {componentSlugs.length} components
               </Link>
               <a
                 href="https://github.com/NamanSharma2112/MotionKit"
@@ -42,7 +59,12 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <ComponentGrid />
+          <ComponentGrid slugs={FEATURED} />
+          <div className="mk-grid-more">
+            <Link href="/components" className="mk-btn mk-btn-ghost">
+              Browse all {componentSlugs.length} components <ArrowRight size={15} />
+            </Link>
+          </div>
         </section>
 
         <Spotlight />
@@ -51,8 +73,7 @@ export default function Home() {
         <Faq />
         <ClosingCta />
       </main>
-      <TweakRoot />
-
+      <TweakHost />
     </div>
   );
 }

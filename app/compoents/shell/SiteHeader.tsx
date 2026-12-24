@@ -8,7 +8,9 @@ import BrandMark from "./BrandMark";
 import { initTheme, useTheme } from "../theme";
 import { playgrounds, templatesLink } from "../site";
 import { GithubIcon } from "../home/icons";
-import CommandPalette from "./CommandPalette";
+import dynamic from "next/dynamic";
+
+const CommandPalette = dynamic(() => import("./CommandPalette"), { ssr: false });
 
 function PlaygroundsMenu({ active }: { active: boolean }) {
   const [open, setOpen] = useState(false);
@@ -115,7 +117,11 @@ export default function SiteHeader() {
           </Link>
 
           <nav className="mk-header-links" aria-label="Primary">
-            <Link href="/#components" className="mk-header-link" data-active={pathname === "/"}>
+            <Link
+              href="/components"
+              className="mk-header-link"
+              data-active={pathname.startsWith("/components")}
+            >
               Components
             </Link>
             <PlaygroundsMenu active={onTool} />
@@ -167,7 +173,7 @@ export default function SiteHeader() {
           </div>
         </div>
       </header>
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {paletteOpen && <CommandPalette open onClose={() => setPaletteOpen(false)} />}
     </>
   );
 }

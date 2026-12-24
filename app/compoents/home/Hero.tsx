@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { LayoutGrid } from "lucide-react";
-import { catalog } from "./catalog";
+import { componentSlugs } from "../site";
 import { GithubIcon, MotionIcon, NextIcon, ReactIcon, TailwindIcon } from "./icons";
 
 // Similar-length words keep the centred line steady as they swap.
@@ -16,16 +16,19 @@ const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 function RotatingWord() {
   const [i, setI] = useState(0);
   const reduceMotion = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref);
 
   useEffect(() => {
+    if (!inView) return;
     const id = setInterval(() => setI((n) => (n + 1) % WORDS.length), 2600);
     return () => clearInterval(id);
-  }, []);
+  }, [inView]);
 
   const offset = reduceMotion ? "0px" : "0.18em";
 
   return (
-    <span className="mk-word-slot">
+    <span ref={ref} className="mk-word-slot">
       {/* Invisible sizers reserve the widest word's space. */}
       {WORDS.map((w) => (
         <span key={w} className="mk-word-sizer" aria-hidden>
@@ -72,13 +75,13 @@ export default function Hero() {
         for <RotatingWord />
       </h1>
 
-      <p className="mk-hero-sub mk-rise" style={{ "--d": "120ms" } as React.CSSProperties}>
-        MotionKit is a free collection of {catalog.length} hand-tuned React animations, plus seven
-        playgrounds for SVG, shaders, ASCII and more. Copy a file, paste it, ship it.
+      <p className="mk-hero-sub mk-rise" style={{ "--d": "60ms" } as React.CSSProperties}>
+        MotionKit is a free collection of {componentSlugs.length} hand-tuned React components in 2D and
+        3D, plus seven playgrounds. Copy a file or install it with one command.
       </p>
 
-      <div className="mk-hero-ctas mk-rise" style={{ "--d": "180ms" } as React.CSSProperties}>
-        <Link href="#components" className="mk-btn mk-btn-primary">
+      <div className="mk-hero-ctas mk-rise" style={{ "--d": "100ms" } as React.CSSProperties}>
+        <Link href="/components" className="mk-btn mk-btn-primary">
           <LayoutGrid size={15} />
           Browse components
         </Link>
@@ -93,7 +96,7 @@ export default function Hero() {
         </a>
       </div>
 
-      <ul className="mk-stack mk-rise" style={{ "--d": "240ms" } as React.CSSProperties}>
+      <ul className="mk-stack mk-rise" style={{ "--d": "140ms" } as React.CSSProperties}>
         {stack.map((s) => (
           <li key={s.name}>
             {s.icon}

@@ -14,14 +14,14 @@ export default function SiteFooter() {
             <span className="mk-brand-word">MotionKit</span>
           </Link>
           <p className="mk-card-desc">
-            Hand-tuned React animations and playgrounds. Copy a file, paste it, ship it.
+            Hand-tuned React components and playgrounds. Copy a file, paste it, ship it.
           </p>
         </div>
 
         <div className="mk-site-footer-cols">
           <div>
             <p className="mk-site-footer-head">Library</p>
-            <Link href="/#components">Components</Link>
+            <Link href="/components">Components</Link>
             <Link href={templatesLink.href}>Templates</Link>
             <Link href="/#faq">FAQ</Link>
           </div>

@@ -7,7 +7,7 @@
 ![MotionKit homepage](docs/images/hero.jpg)
 
 
-MotionKit is a free collection of 18 hand-tuned React animations and 7 browser playgrounds. It isn't a package you install: each component is a single file you copy into your project and own.
+MotionKit is a free collection of 43 hand-tuned React components, 2D and 3D, and 7 browser playgrounds. It isn't a package you depend on: each component is copied into your project, by hand or with the shadcn CLI, and is yours to edit.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149eca)](https://react.dev/)
@@ -26,25 +26,79 @@ Every component card has three actions:
 
 ## Components
 
+Browse them all at [motionlib.me/components](https://www.motionlib.me/components). Each has its own page with a live preview, the source, an install command and a props table.
+
+### 3D
+
 | Component | What it does |
 | --- | --- |
-| SVG gradient trace | A radial gradient stroke that follows the cursor across SVG paths |
-| Play / pause morph | Icon paths morph between states on a spring |
-| Gooey dropdown | A menu that melts out of its trigger with an SVG goo filter |
-| Animated counter | Digits roll into place with blur and stagger |
-| Character counter | A limit counter whose spring velocity grows as you near the end |
-| Presence modes | `sync`, `wait` and `popLayout` exits, side by side |
-| Stacked cards | A draggable deck of 3D cards you can flick away |
-| Gooey search | A search button that stretches into an input |
-| Text scramble | Characters resolve out of noise with a soft blur |
-| Staggered list | Rows cascade in one after another |
-| Smooth button | Idle, loading and success states that blur into each other |
-| Typewriter | Multi-phrase typing with a blinking caret |
-| Magnetic button | A button that leans toward your cursor |
-| Letter swap | Shared letters glide between words |
+| Chrome blob | Liquid metal that melts, turns and follows the cursor, drawn in one WebGL shader |
+| Dot globe | A draggable dotted Earth with live arcs between cities. No textures, no three.js |
+| Ring gallery | Cards on a turning ring. Throw it and it lands square on a card |
+| Coin flip | A thick coin with a real edge that tosses, spins and bounces to a fair result |
+| Keycaps | Chunky 3D keys that sink when you press them, or the real ones on your keyboard |
+| Credit card | Leans toward the pointer with a foil sheen and flips to show the back |
+| Dice roll | Solid dice that tumble on both axes and settle on a random face |
+| Split-flap board | A departures board whose letters flap through the alphabet to the next message |
+| Cover flow | Angled covers that swing to face you as you drag, click or use the arrow keys |
+| Wheel picker | Curved drums with momentum and snapping. Works with touch, wheel and keyboard |
+| Layer stack | Isometric layers that lift apart to show what sits underneath |
 | Parallax tilt card | 3D perspective and glare that track the pointer |
-| Scroll reveal | Fade and rise as content enters the viewport |
+
+### Actions
+
+| Component | What it does |
+| --- | --- |
+| Hold to confirm | Destructive actions fill as you hold and rewind when you let go |
+| Slide to confirm | Drag the knob across to commit. It springs back if you change your mind |
+| Like button | The heart pops, sparks fly and the count rolls over |
+| Smooth button | Idle, loading and success states that blur into each other |
+| Magnetic button | A button that leans toward your cursor |
+| Play / pause morph | Icon paths morph between states on a spring |
+
+### Inputs
+
+| Component | What it does |
+| --- | --- |
+| One-time code | Digits rise into place under a travelling focus ring. Paste and autofill work |
+| Elastic slider | Pull past either end and the track stretches, then snaps back |
+| Reorder list | Drag rows into order and tick them off. Arrow keys work too |
+| Character counter | A limit ring whose spring velocity grows as you near the end |
+| Gooey search | A search button that stretches into an input |
+
+### Navigation
+
+| Component | What it does |
+| --- | --- |
+| Magnifying dock | Icons swell under the pointer with a smooth falloff to their neighbours |
+| Morph menu | A button that becomes its own menu, with full keyboard support |
+| Travelling tooltip | One tooltip that glides between buttons and resizes to fit each label |
+| Gooey dropdown | A menu that melts out of its trigger with an SVG goo filter |
+
+### Text
+
+| Component | What it does |
+| --- | --- |
+| Rolling price | Each digit rolls on its own drum when the billing period changes |
+| Thinking text | A shimmering status line for AI and other slow work, one step at a time |
+| Animated counter | Digits roll into place with blur and stagger |
+| Letter swap | Shared letters glide between words |
+| Text scramble | Characters resolve out of noise with a soft blur |
+| Typewriter | Multi-phrase typing with a blinking caret |
 | Squiggly text | A hand-drawn wobble from an SVG turbulence filter |
+
+### Display
+
+| Component | What it does |
+| --- | --- |
+| Dynamic island | One pill that springs between calls, music, timers and recordings |
+| Toast stack | Toasts pile up, fan out on hover and swipe away. Call toast() from anywhere |
+| Avatar group | Faces rise in a wave under the pointer, with names above |
+| Stacked cards | A draggable deck of 3D cards you can flick away |
+| Staggered list | Rows cascade in one after another |
+| Presence modes | sync, wait and popLayout exits, side by side |
+| Scroll reveal | Fade and rise as content enters the viewport |
+| SVG gradient trace | A radial gradient stroke that follows the cursor across SVG paths |
 | Bunny mascot | An SVG character whose eyes follow you around |
 
 Every component exposes its springs and timings as props, with defaults that match the demo. They support light and dark mode, and the ones with continuous motion respect `prefers-reduced-motion`.
@@ -66,6 +120,14 @@ Every component exposes its springs and timings as props, with defaults that mat
 Press <kbd>⌘K</kbd> anywhere on the site to jump to any component or playground.
 
 ## Use a component
+
+The quickest way is the shadcn CLI, which adds the file and installs what it needs:
+
+```bash
+npx shadcn@latest add https://www.motionlib.me/r/dock.json
+```
+
+Or by hand:
 
 1. Install Motion if your project doesn't have it. Most components import from `framer-motion`, a few from `motion/react`:
 
@@ -99,24 +161,22 @@ Then open http://localhost:3000.
 
 ```
 app/
-├── page.tsx                  # Homepage: hero, live component grid, spotlight, FAQ
-├── layout.tsx                # Site header, footer, metadata, contact card
-├── ui.css                    # Design tokens and shared site styles
+├── page.tsx                  # Homepage: hero, featured components, spotlight, FAQ
+├── components/               # Library index and one page per component
+├── r/[name]/route.ts         # shadcn registry, built from the component files
+├── templates/                # Section templates
 ├── <playground>/page.tsx     # shaders, ascii, isometric, shadow, svg, background, css
+├── lib/                      # Registry, props table and syntax highlighting (build time)
 └── compoents/
-    ├── *.tsx                 # The copy-paste components
-    ├── componentCodes.ts     # Generated: source strings behind "Copy code"
-    ├── generateCodes.mjs     # Regenerates componentCodes.ts
-    ├── home/                 # Homepage sections, catalog and tweak panel wiring
+    ├── *.tsx, kit/*.tsx      # The copy-paste components
+    ├── site.tsx              # Titles, descriptions and categories
+    ├── home/                 # Homepage sections, demo catalog and tweak panel
+    ├── library/              # Library pages
     ├── shell/                # Header, footer, ⌘K palette
     └── ui/                   # Shared page primitives
 ```
 
-After editing a component, regenerate the copyable source:
-
-```bash
-node app/compoents/generateCodes.mjs
-```
+Copyable source, install files and props tables are read from the component files at build time, so there is nothing to regenerate. To add a component, create the file, then add an entry to `site.tsx` and `home/catalog.tsx`.
 
 ## Credits
 

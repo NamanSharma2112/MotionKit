@@ -1,19 +1,22 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Copy, SlidersHorizontal, Sparkles } from "lucide-react";
 import { catalogBySlug } from "./catalog";
 import SegmentedTabs from "../ui/SegmentedTabs";
-import { SwapIcon, useCopy, useTweakedProps } from "./ShowcaseCard";
-import { aiPrompt, setActiveTweak, TweakBridge } from "./tweak";
+import { SwapIcon, TweakBridge, useCopy, useNear, useTweakedProps } from "./preview";
+import { aiPrompt } from "./snippets";
+import { loadSource } from "./source";
+import { setActiveTweak } from "./tweak-store";
 
 const tabs = [
+  { slug: "dice-roll", label: "Dice", hint: "Click to roll", scale: 1.5 },
+  { slug: "dot-globe", label: "Globe", hint: "Drag it, then let go", scale: 1.3 },
+  { slug: "ring-gallery", label: "Ring gallery", hint: "Throw the ring", scale: 1.15 },
   { slug: "gooey-search", label: "Gooey search", hint: "Click the icon", scale: 1.3 },
-  { slug: "magnetic-button", label: "Magnetic", hint: "Move your cursor near it", scale: 1 },
-  { slug: "parallax-tilt-card", label: "Tilt card", hint: "Hover and tilt", scale: 0.8 },
   { slug: "stacked-cards", label: "Stacked cards", hint: "Drag the top card", scale: 0.8 },
-  { slug: "squiggly-text", label: "Squiggly", hint: "Just watch", scale: 1.6 },
+  { slug: "cover-flow", label: "Cover flow", hint: "Drag, click or use the arrow keys", scale: 1.15 },
 ];
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -23,6 +26,8 @@ export default function Spotlight() {
   const [replayKey, setReplayKey] = useState(0);
   const reduceMotion = useReducedMotion();
   const { copied, copy } = useCopy();
+  const stage = useRef<HTMLDivElement>(null);
+  const inView = useNear(stage);
 
   const tab = tabs[active];
   const item = catalogBySlug[tab.slug];
@@ -53,7 +58,7 @@ export default function Spotlight() {
         onChange={(v) => switchTab(Number(v))}
       />
 
-      <div className="mk-stage" role="tabpanel" aria-label={item.title} data-tweaking={tweaking}>
+      <div ref={stage} className="mk-stage" role="tabpanel" aria-label={item.title} data-tweaking={tweaking}>
         {tweaking && item.tweak && (
           <TweakBridge key={item.slug} id={tweakId} item={item} onProps={onProps} onReplay={replay} />
         )}
@@ -68,7 +73,7 @@ export default function Spotlight() {
               transition={{ duration: 0.3, ease: EASE_OUT }}
             >
               <div key={replayKey} className="mk-card-stage" style={{ transform: `scale(${tab.scale})` }}>
-                {item.render(props)}
+                {inView && item.render(props)}
               </div>
             </motion.div>
           </AnimatePresence>
@@ -95,7 +100,7 @@ export default function Spotlight() {
             <button
               type="button"
               className="mk-btn mk-btn-ghost mk-btn-sm"
-              onClick={() => copy("prompt", aiPrompt(item, props, changed))}
+              onClick={() => copy("prompt", loadSource(item.slug).then((code) => aiPrompt(item, code, props, changed)))}
             >
               <SwapIcon on={copied === "prompt"} icon={<Sparkles size={14} />} />
               <span className="mk-hide-sm">{copied === "prompt" ? "Copied" : "Copy AI prompt"}</span>
@@ -103,7 +108,7 @@ export default function Spotlight() {
             <button
               type="button"
               className="mk-btn mk-btn-ghost mk-btn-sm"
-              onClick={() => copy("code", item.code)}
+              onClick={() => copy("code", loadSource(item.slug))}
             >
               <SwapIcon on={copied === "code"} icon={<Copy size={14} />} />
               <span className="mk-hide-sm">{copied === "code" ? "Copied" : "Copy code"}</span>

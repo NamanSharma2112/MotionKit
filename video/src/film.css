@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@source "../../app/compoents/kit";
+@source "./";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face { font-family: Geist; src: url("Geist-Variable.woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("GeistMono-Variable.woff2"); font-weight: 100 900; }
+
+html, body { margin: 0; background: #f3f3f1; overflow: hidden; }
+#film { font-family: Geist, sans-serif; color: #0c0c0e; -webkit-font-smoothing: antialiased; }
+.mono { font-family: "Geist Mono", monospace; }
+.abs { position: absolute; left: 0; top: 0; }
+/* The two grey keys step aside for the K at the end. */
+.board button[aria-label="Meta"], .board button[aria-label="Shift"] { transform: translateZ(var(--sink, 0px)); opacity: var(--others, 1); }
+*:focus { outline: none !important; }
