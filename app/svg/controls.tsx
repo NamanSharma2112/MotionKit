@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, Copy, ImageUp } from "lucide-react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ImageUp } from "lucide-react";
 
 export function RangeField({
   label,
@@ -104,44 +104,6 @@ export function ColorField({
   );
 }
 
-export function useCopy(timeout = 1600) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-  const copy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      return;
-    }
-    setCopied(true);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), timeout);
-  };
-  return { copied, copy };
-}
-
-export function CopyButton({ text, label = "Copy", disabled }: { text: string; label?: string; disabled?: boolean }) {
-  const { copied, copy } = useCopy();
-  return (
-    <button
-      type="button"
-      className="mk-btn mk-btn-ghost mk-btn-sm"
-      onClick={() => copy(text)}
-      disabled={disabled}
-      aria-live="polite"
-    >
-      <span className="mk-swap" data-state={copied ? "b" : "a"}>
-        <Copy size={14} className="mk-swap-a" />
-        <Check size={14} className="mk-swap-b" />
-      </span>
-      {copied ? "Copied" : label}
-    </button>
-  );
-}
-
 /* Click-or-drop image picker. */
 export function Dropzone({
   onFile,
@@ -166,7 +128,7 @@ export function Dropzone({
         e.preventDefault();
         setDrag(false);
         const file = e.dataTransfer.files?.[0];
-        if (file && file.type.startsWith("image/")) onFile(file);
+        if (file) onFile(file);
       }}
     >
       <input

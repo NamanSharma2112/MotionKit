@@ -1,9 +1,8 @@
 /* Shape model, SVG serialisation and geometry helpers for the SVG studio canvas.
    Canvas shapes live in artboard ("world") units; the artboard defines the
-   exported viewBox. VIEW_W/VIEW_H stay as the fixed frame for the image modes. */
+   exported viewBox. */
 
-export const VIEW_W = 800;
-export const VIEW_H = 450;
+import { flatten, insidePath, mapPoints } from "./path";
 
 export type ToolType = "select" | "hand" | "brush" | "eraser" | "line" | "rect" | "circle" | "ellipse" | "polygon" | "text";
 
@@ -27,6 +26,7 @@ export interface PathShape extends ShapeMeta {
   width: number;
   dash: string;
   fill: string;
+  evenodd?: boolean;
 }
 
 export interface RectShape extends ShapeMeta {
@@ -152,7 +152,8 @@ export function rotationCenter(s: Shape) {
   return { x: round(b.x + b.w / 2), y: round(b.y + b.h / 2) };
 }
 
-export function shapeToSvg(shape: Shape, jsx: boolean): string {
+/** `extra` lands on the element as it is (used by the animated export). */
+export function shapeToSvg(shape: Shape, jsx: boolean, extra = ""): string {
   const a = (camel: string, kebab: string, val: string | number) => (jsx ? `${camel}="${val}"` : `${kebab}="${val}"`);
   const op = shape.opacity < 1 ? ` opacity="${round(shape.opacity)}"` : "";
   const fill = "fill" in shape ? ` fill="${shape.fill !== "none" ? shape.fill : "none"}"` : "";
@@ -162,23 +163,26 @@ export function shapeToSvg(shape: Shape, jsx: boolean): string {
     const c = rotationCenter(shape);
     tf = ` transform="rotate(${round(shape.rotation)} ${c.x} ${c.y})"`;
   }
-  const sw = "width" in shape ? a("strokeWidth", "stroke-width", round(shape.width)) : "";
+  tf += extra;
+  // Width 0 means "no stroke", so leave both attributes out.
+  const stroke = "width" in shape && shape.width > 0 ? ` stroke="${shape.color}" ${a("strokeWidth", "stroke-width", round(shape.width))}` : "";
+  const caps = stroke ? ` ${a("strokeLinecap", "stroke-linecap", "round")} ${a("strokeLinejoin", "stroke-linejoin", "round")}` : "";
 
   switch (shape.type) {
     case "path":
-      return `<path d="${shape.d}" stroke="${shape.color}" ${sw}${fill} ${a("strokeLinecap", "stroke-linecap", "round")} ${a("strokeLinejoin", "stroke-linejoin", "round")}${dash}${op}${tf} />`;
+      return `<path d="${shape.d}"${stroke}${fill}${shape.evenodd ? ` ${a("fillRule", "fill-rule", "evenodd")}` : ""}${caps}${dash}${op}${tf} />`;
     case "rect": {
       const rx = shape.rx > 0 ? ` rx="${round(shape.rx)}"` : "";
-      return `<rect x="${round(shape.x)}" y="${round(shape.y)}" width="${round(shape.w)}" height="${round(shape.h)}" stroke="${shape.color}" ${sw}${fill}${rx}${op}${tf} />`;
+      return `<rect x="${round(shape.x)}" y="${round(shape.y)}" width="${round(shape.w)}" height="${round(shape.h)}"${stroke}${fill}${rx}${op}${tf} />`;
     }
     case "circle":
-      return `<circle cx="${round(shape.cx)}" cy="${round(shape.cy)}" r="${round(shape.r)}" stroke="${shape.color}" ${sw}${fill}${op}${tf} />`;
+      return `<circle cx="${round(shape.cx)}" cy="${round(shape.cy)}" r="${round(shape.r)}"${stroke}${fill}${op}${tf} />`;
     case "ellipse":
-      return `<ellipse cx="${round(shape.cx)}" cy="${round(shape.cy)}" rx="${round(shape.rx)}" ry="${round(shape.ry)}" stroke="${shape.color}" ${sw}${fill}${op}${tf} />`;
+      return `<ellipse cx="${round(shape.cx)}" cy="${round(shape.cy)}" rx="${round(shape.rx)}" ry="${round(shape.ry)}"${stroke}${fill}${op}${tf} />`;
     case "line":
-      return `<line x1="${round(shape.x1)}" y1="${round(shape.y1)}" x2="${round(shape.x2)}" y2="${round(shape.y2)}" stroke="${shape.color}" ${sw} ${a("strokeLinecap", "stroke-linecap", "round")}${dash}${op}${tf} />`;
+      return `<line x1="${round(shape.x1)}" y1="${round(shape.y1)}" x2="${round(shape.x2)}" y2="${round(shape.y2)}"${stroke}${stroke ? ` ${a("strokeLinecap", "stroke-linecap", "round")}` : ""}${dash}${op}${tf} />`;
     case "polygon":
-      return `<polygon points="${polygonPoints(shape.cx, shape.cy, shape.r, shape.sides, shape.ry)}" stroke="${shape.color}" ${sw}${fill} ${a("strokeLinejoin", "stroke-linejoin", "round")}${op}${tf} />`;
+      return `<polygon points="${polygonPoints(shape.cx, shape.cy, shape.r, shape.sides, shape.ry)}"${stroke}${fill}${stroke ? ` ${a("strokeLinejoin", "stroke-linejoin", "round")}` : ""}${op}${tf} />`;
     case "text": {
       const fw = shape.fontWeight !== "normal" ? ` ${a("fontWeight", "font-weight", shape.fontWeight)}` : "";
       return `<text x="${round(shape.x)}" y="${round(shape.y)}" ${a("fontSize", "font-size", round(shape.fontSize))} fill="${shape.color}" ${a("fontFamily", "font-family", "sans-serif")}${fw}${op}${tf}>${escapeText(shape.content)}</text>`;
@@ -190,18 +194,6 @@ export function shapeToSvg(shape: Shape, jsx: boolean): string {
 
 export type Pt = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
-
-const PATH_POINT = /([ML])\s*(-?[\d.]+)\s+(-?[\d.]+)/g;
-
-function pathPoints(d: string): [number, number][] {
-  const pts: [number, number][] = [];
-  for (const m of d.matchAll(PATH_POINT)) pts.push([parseFloat(m[2]), parseFloat(m[3])]);
-  return pts;
-}
-
-function mapPath(d: string, fx: (x: number) => number, fy: (y: number) => number) {
-  return d.replace(PATH_POINT, (_, cmd: string, px: string, py: string) => `${cmd} ${round(fx(parseFloat(px)))} ${round(fy(parseFloat(py)))}`);
-}
 
 /* Text metrics: measure with a canvas when we can, estimate otherwise. */
 let measureCtx: CanvasRenderingContext2D | null | undefined;
@@ -241,7 +233,7 @@ export function shapeBounds(s: Shape): Box {
     case "text":
       return { x: s.x, y: s.y - s.fontSize * 0.8, w: textWidth(s), h: s.fontSize };
     case "path": {
-      const pts = pathPoints(s.d);
+      const pts = flatten(s.d).flat();
       if (!pts.length) return { x: 0, y: 0, w: 0, h: 0 };
       let minX = Infinity;
       let minY = Infinity;
@@ -345,12 +337,15 @@ export function hitTest(s: Shape, px: number, py: number, pad = 6): boolean {
       return x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad;
     }
     case "path": {
-      const pts = pathPoints(s.d);
+      const subs = flatten(s.d);
       const tol = s.width / 2 + pad;
-      if (pts.length === 1) return Math.hypot(x - pts[0][0], y - pts[0][1]) <= tol;
-      for (let i = 1; i < pts.length; i++) {
-        if (distToSegment(x, y, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) <= tol) return true;
+      for (const pts of subs) {
+        if (pts.length === 1 && Math.hypot(x - pts[0][0], y - pts[0][1]) <= tol) return true;
+        for (let i = 1; i < pts.length; i++) {
+          if (distToSegment(x, y, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]) <= tol) return true;
+        }
       }
+      if (s.fill !== "none") return insidePath(subs, x, y);
       return false;
     }
   }
@@ -369,7 +364,7 @@ export function translateShape<S extends Shape>(s: S, dx: number, dy: number): S
     case "line":
       return { ...s, x1: round(s.x1 + dx), y1: round(s.y1 + dy), x2: round(s.x2 + dx), y2: round(s.y2 + dy) };
     case "path":
-      return { ...s, d: mapPath(s.d, (x) => x + dx, (y) => y + dy) };
+      return { ...s, d: mapPoints(s.d, (x, y) => [x + dx, y + dy]) };
   }
   return s;
 }
@@ -400,7 +395,7 @@ export function scaleShape(s: Shape, o: Pt, sx: number, sy: number, n: Pt): Shap
     case "text":
       return { ...s, x: X(s.x), y: Y(s.y), fontSize: Math.max(1, round(s.fontSize * sy)) };
     case "path":
-      return { ...s, d: mapPath(s.d, (x) => n.x + (x - o.x) * sx, (y) => n.y + (y - o.y) * sy) };
+      return { ...s, d: mapPoints(s.d, (x, y) => [n.x + (x - o.x) * sx, n.y + (y - o.y) * sy]) };
   }
 }
 

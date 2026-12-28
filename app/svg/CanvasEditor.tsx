@@ -7,24 +7,31 @@ import { useMemo, useRef, useState, useEffect, useSyncExternalStore } from "reac
 import {
   BringToFront,
   CopyPlus,
+  FileUp,
   Lightbulb,
   Minus,
   PanelRightClose,
   PanelRightOpen,
   Plus,
   Redo2,
+  RotateCcw,
   Scan,
   SendToBack,
   Trash2,
   Undo2,
+  X,
 } from "lucide-react";
+import { ShareButton, SharedNotice } from "../compoents/playground/Actions";
+import { Range } from "../compoents/playground/controls";
 import CodePanel from "./CodePanel";
 import LayersPanel from "./LayersPanel";
 import SelectionOverlay from "./SelectionOverlay";
 import { ArtboardPanel, SelectionInspector, StylePanel, type DrawStyle, type FrameField } from "./Inspector";
-import { DEFAULT_BOARD, SHORTCUTS, TOOLS, modKey } from "./editorConfig";
-import { exportCanvas, snippetSvg, type CodeFormat } from "./exportCode";
-import { useHistory, type Board, type Doc } from "./history";
+import { SHORTCUTS, TOOLS, modKey } from "./editorConfig";
+import { animatedSvg, exportCanvas, snippetSvg, type CodeFormat, type DrawOn } from "./exportCode";
+import { canvasStore, MAX_SHAPES, useHistory, type Board, type Doc } from "./history";
+import { importSvg } from "./importSvg";
+import { flatten, smoothStroke } from "./path";
 import { renderShape } from "./renderShape";
 import {
   SHAPE_LABEL,
@@ -79,8 +86,6 @@ type Gesture =
   | { kind: "rotate"; before: Doc; originals: Shape[]; center: Pt; startAngle: number; base: number; changed: boolean }
   | { kind: "marquee"; start: Pt; base: string[] };
 
-const INITIAL: Doc = { shapes: [], board: DEFAULT_BOARD };
-
 const DEFAULT_STYLE: DrawStyle = {
   strokeColor: "#1f6bff",
   useFill: false,
@@ -106,7 +111,7 @@ const noop = () => () => {};
 const ALIGN_KEYS: Record<string, AlignKind> = { KeyA: "left", KeyD: "right", KeyW: "top", KeyS: "bottom", KeyH: "hcenter", KeyV: "vcenter" };
 
 export default function CanvasEditor({ active }: { active: boolean }) {
-  const { doc, commit, setLive, record, undo, redo, canUndo, canRedo } = useHistory(INITIAL);
+  const { doc, commit, setLive, record, undo, redo, canUndo, canRedo, fromLink } = useHistory();
   const { shapes, board } = doc;
   const stageRef = useRef<HTMLDivElement>(null);
   const coordRef = useRef<HTMLSpanElement>(null);
@@ -126,6 +131,12 @@ export default function CanvasEditor({ active }: { active: boolean }) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [panning, setPanning] = useState(false);
   const [codeFormat, setCodeFormat] = useState<CodeFormat>("jsx");
+  const [drawOn, setDrawOn] = useState<DrawOn>({ duration: 1.2, stagger: 0.15 });
+  const [replays, setReplays] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [dropping, setDropping] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const copiedSvg = useRef("");
 
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, Pt>());
@@ -139,6 +150,7 @@ export default function CanvasEditor({ active }: { active: boolean }) {
   const frame = useMemo(() => selectionFrame(selection), [selection]);
   const hoverShape = hoverId && !selectedIds.includes(hoverId) ? (byId.get(hoverId) ?? null) : null;
   const output = useMemo(() => exportCanvas(shapes, board), [shapes, board]);
+  const animated = useMemo(() => (codeFormat === "animated" ? animatedSvg(shapes, board, drawOn) : ""), [codeFormat, shapes, board, drawOn]);
   const showSelection = tool === "select" && selection.length > 0;
 
   /* ── Helpers ── */
@@ -198,12 +210,37 @@ export default function CanvasEditor({ active }: { active: boolean }) {
     if (!selection.length) return;
     clipboard.current = selection;
     pasteCount.current = 0;
-    navigator.clipboard?.writeText(snippetSvg(selection, board)).catch(() => {});
+    copiedSvg.current = snippetSvg(selection, board);
+    navigator.clipboard?.writeText(copiedSvg.current).catch(() => {});
   };
   const paste = () => {
     if (!clipboard.current.length) return;
     pasteCount.current += 1;
     insertCopies(clone(clipboard.current, offset() * pasteCount.current));
+  };
+  /* An empty canvas takes the file's own size; otherwise the shapes are added on top. */
+  const importMarkup = (source: string) => {
+    try {
+      const got = importSvg(source);
+      const room = MAX_SHAPES - shapes.length;
+      const added = got.shapes.slice(0, room);
+      const notes = added.length < got.shapes.length ? [...got.notes, `only ${added.length} shapes fit`] : got.notes;
+      commit((d) => (d.shapes.length ? { ...d, shapes: [...d.shapes, ...added] } : { shapes: added, board: got.board }));
+      if (!shapes.length) fit();
+      setTool("select");
+      setSelectedIds(shapes.length ? added.map((s) => s.id) : []);
+      setNotice(notes.length ? `Imported ${plural(added.length, "shape")}. Note: ${notes.join(", ")}.` : null);
+    } catch (e) {
+      setNotice((e as Error).message);
+    }
+  };
+  const importFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.type !== "image/svg+xml" && !/\.svg$/i.test(file.name)) {
+      setNotice(`“${file.name}” isn’t an SVG. To turn a photo or logo into one, use the Image to SVG tab.`);
+      return;
+    }
+    importMarkup(await file.text());
   };
   const selectAll = () => {
     setSelectedIds(shapes.filter(pickable).map((s) => s.id));
@@ -614,7 +651,9 @@ export default function CanvasEditor({ active }: { active: boolean }) {
       case "brush": {
         if (!currentPath) return;
         // A click without a drag still leaves a dot (round caps on a zero-length segment).
-        const d = currentPath.includes("L") ? currentPath : `${currentPath} ${currentPath.replace("M", "L")}`;
+        // Anything longer becomes a curve through a simplified trail: smoother, and far less code.
+        const trail = flatten(currentPath)[0] ?? [];
+        const d = trail.length > 2 && !snap ? smoothStroke(trail, 0.8 / cam.z) : trail.length > 1 ? currentPath : `${currentPath} ${currentPath.replace("M", "L")}`;
         const shape: Shape = { type: "path", id: newId(), name: nameFor("path"), d, dash: style.strokeDash, fill: fillV(), ...look() };
         commit((doc) => ({ ...doc, shapes: [...doc.shapes, shape] }));
         setCurrentPath("");
@@ -665,9 +704,6 @@ export default function CanvasEditor({ active }: { active: boolean }) {
           e.preventDefault();
           copy();
           deleteSelected();
-        } else if (key === "v" && clipboard.current.length) {
-          e.preventDefault();
-          paste();
         } else if (key === "d" && selection.length) {
           e.preventDefault();
           duplicate();
@@ -728,6 +764,28 @@ export default function CanvasEditor({ active }: { active: boolean }) {
     };
   });
 
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 9000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+
+  /* Paste shapes copied here, or SVG markup copied anywhere else. */
+  useEffect(() => {
+    if (!active) return;
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTypingTarget(e.target)) return;
+      const text = e.clipboardData?.getData("text/plain").trim() ?? "";
+      const foreign = /<svg[\s>]/i.test(text) && text !== copiedSvg.current;
+      if (!foreign && !clipboard.current.length) return;
+      e.preventDefault();
+      if (foreign) importMarkup(text);
+      else paste();
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  });
+
   /* ── Render ── */
   const activeTool = TOOLS.find((t) => t.key === tool)!;
   const cursor = panning
@@ -776,6 +834,7 @@ export default function CanvasEditor({ active }: { active: boolean }) {
 
   return (
     <div hidden={!active}>
+      <SharedNotice show={fromLink} onUndo={undo} onDismiss={canvasStore.dismissLink} />
       <div className="svg-workspace" data-solo={!panelOpen} data-toolbar>
         {/* ── Work area ── */}
         <div className="mk-stack-col gap-3!">
@@ -830,6 +889,22 @@ export default function CanvasEditor({ active }: { active: boolean }) {
               <Trash2 size={16} />
             </button>
             <span className="flex-1" />
+            <button type="button" className="mk-tool" onClick={() => fileRef.current?.click()} title="Import an SVG (or paste one, or drop it on the canvas)">
+              <FileUp size={16} />
+              <span className="max-sm:sr-only">Import</span>
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".svg,image/svg+xml"
+              className="hidden"
+              aria-label="Import an SVG file"
+              onChange={(e) => {
+                void importFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <ShareButton shareUrl={canvasStore.shareUrl} />
             <button type="button" className="mk-tool" onClick={clearAll} disabled={!shapes.length} title="Remove every shape (undoable)">
               Clear
             </button>
@@ -848,6 +923,21 @@ export default function CanvasEditor({ active }: { active: boolean }) {
           <div
             ref={stageRef}
             className="mk-canvas svg-stage w-full select-none"
+            data-drop={dropping || undefined}
+            onDragOver={(e) => {
+              if (!e.dataTransfer.types.includes("Files")) return;
+              e.preventDefault();
+              setDropping(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+            }}
+            onDrop={(e) => {
+              if (!e.dataTransfer.files.length) return;
+              e.preventDefault();
+              setDropping(false);
+              void importFile(e.dataTransfer.files[0]);
+            }}
             onPointerEnter={() => {
               stageHover.current = true;
             }}
@@ -924,7 +1014,7 @@ export default function CanvasEditor({ active }: { active: boolean }) {
                   </p>
                   <p className="hidden text-[12.5px] sm:block">
                     Press <kbd className="mk-kbd">B</kbd> brush, <kbd className="mk-kbd">R</kbd> rectangle, <kbd className="mk-kbd">C</kbd> circle,{" "}
-                    <kbd className="mk-kbd">T</kbd> text
+                    <kbd className="mk-kbd">T</kbd> text, or drop an SVG to edit it
                   </p>
                 </div>
               </div>
@@ -942,6 +1032,14 @@ export default function CanvasEditor({ active }: { active: boolean }) {
                 <span ref={coordRef}>–</span>
               </span>
             </div>
+            {notice && (
+              <div className="svg-notice" role="status">
+                <span>{notice}</span>
+                <button type="button" className="mk-notice-close" onClick={() => setNotice(null)} aria-label="Dismiss">
+                  <X size={14} />
+                </button>
+              </div>
+            )}
             <div className="svg-hud bottom-3 right-3" role="group" aria-label="Zoom">
               <button type="button" className="mk-tool" onClick={() => step(-1)} aria-label="Zoom out" title="Zoom out (−)">
                 <Minus size={14} />
@@ -1020,14 +1118,32 @@ export default function CanvasEditor({ active }: { active: boolean }) {
           { value: "jsx", label: "JSX" },
           { value: "svg", label: "SVG" },
           { value: "react", label: "React" },
+          { value: "animated", label: "Animated" },
         ]}
         format={codeFormat}
         onFormat={setCodeFormat}
-        code={output[codeFormat]}
-        rawSvg={output.count ? output.svg : ""}
-        fileName="motionkit-canvas.svg"
+        code={codeFormat === "animated" ? animated : output[codeFormat]}
+        rawSvg={!output.count ? "" : codeFormat === "animated" ? animated : output.svg}
+        size={board}
+        fileName={codeFormat === "animated" ? "motionkit-animated.svg" : "motionkit-canvas.svg"}
         note={`${board.w} × ${board.h} viewBox · ${plural(output.count, "visible shape")}`}
-      />
+      >
+        {codeFormat === "animated" && output.count > 0 && (
+          <div className="mb-4 grid gap-4 sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
+            <div className="mk-canvas grid h-40 place-items-center p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a data URL that has to replay its CSS animation */}
+              <img key={replays} src={`data:image/svg+xml,${encodeURIComponent(animated)}#${replays}`} alt="Preview of the animated SVG" className="max-h-full max-w-full" />
+            </div>
+            <div className="flex flex-col gap-4">
+              <Range label="Draw time" value={drawOn.duration} min={0.2} max={5} step={0.1} unit="s" onChange={(duration) => setDrawOn((d) => ({ ...d, duration }))} />
+              <Range label="Delay between shapes" value={drawOn.stagger} min={0} max={1} step={0.05} unit="s" onChange={(stagger) => setDrawOn((d) => ({ ...d, stagger }))} />
+              <button type="button" className="mk-btn mk-btn-ghost mk-btn-sm self-start" onClick={() => setReplays((n) => n + 1)}>
+                <RotateCcw size={14} /> Replay
+              </button>
+            </div>
+          </div>
+        )}
+      </CodePanel>
     </div>
   );
 }

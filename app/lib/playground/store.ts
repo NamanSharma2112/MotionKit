@@ -115,6 +115,17 @@ export function createPlaygroundStore<T>({ key, defaults, parse, share, migrate 
       const next = typeof update === "function" ? (update as (prev: T) => T)(h.present) : update;
       apply(commit(h, next, tag, Date.now()));
     },
+    /** Change the state without an undo step, for the middle of a drag. */
+    live(update: T | ((prev: T) => T)) {
+      const h = load();
+      const next = typeof update === "function" ? (update as (prev: T) => T)(h.present) : update;
+      if (!Object.is(next, h.present)) apply({ ...h, present: next });
+    },
+    /** Close a drag: everything since `before` becomes one undo step. */
+    record(before: T) {
+      const h = load();
+      if (!Object.is(h.present, before)) apply(commit({ ...h, present: before }, h.present, null, Date.now()));
+    },
     undo: () => apply(undo(load())),
     redo: () => apply(redo(load())),
     dismissLink() {

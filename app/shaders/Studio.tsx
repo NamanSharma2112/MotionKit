@@ -652,7 +652,6 @@ export default function ShaderStudio() {
             <h2 className="mk-panel-title mb-3">Controls</h2>
             <Range label="Speed" value={speed} unit="×" min={0} max={3} step={0.05} onChange={(v) => patch({ speed: v }, "speed")} />
             <div className="mt-4">
-              <p className="mk-section-label">Render quality</p>
               <Chips<Quality>
                 label="Render quality"
                 value={doc.quality}

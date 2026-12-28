@@ -335,3 +335,30 @@
   fill: var(--mk-surface);
   stroke: var(--mk-accent);
 }
+
+/* Import feedback, above the zoom controls */
+.svg-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: max-content;
+  max-width: min(460px, calc(100% - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--mk-border);
+  border-radius: 12px;
+  background: var(--mk-surface);
+  box-shadow: var(--mk-shadow-md);
+  color: var(--mk-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  transform: translateX(-50%);
+}
+
+.svg-stage[data-drop] {
+  outline: 2px dashed var(--mk-accent);
+  outline-offset: -8px;
+}
