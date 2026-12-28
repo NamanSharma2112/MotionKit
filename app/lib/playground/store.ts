@@ -79,8 +79,9 @@ export function createPlaygroundStore<T>({ key, defaults, parse, share, migrate 
   const readLink = async () => {
     const token = readShareToken(window.location.hash);
     if (!token) return;
-    const raw = await decodeShare(token);
+    // Clear the link before the first await, so it can only be opened once.
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    const raw = await decodeShare(token);
     if (raw === null) return;
     fromLink = true;
     const mine = load();

@@ -7,6 +7,7 @@ import {
   Box,
   BoxSelect,
   Check,
+  Code2,
   Copy,
   CopyPlus,
   Download,
@@ -57,6 +58,7 @@ import {
   parseScene,
   project,
   rotPoint,
+  sceneToReact,
   sceneToSvg,
   serializeScene,
   sortBlocks,
@@ -65,6 +67,9 @@ import {
 import type { Block, Bounds, Dir, Hit, Prim, ShapeType } from "./iso";
 import { DEFAULT_EXAMPLE, EXAMPLES } from "./scenes";
 import type { Example } from "./scenes";
+import { ShareButton, SharedNotice } from "../compoents/playground/Actions";
+import { copyText, downloadBlob, downloadText, rasterizeSvg } from "../lib/playground/download";
+import { buildShareUrl, decodeShare, readShareToken } from "../lib/playground/share";
 
 /* ─── Types & constants ─── */
 
@@ -381,32 +386,6 @@ function exampleThumbs() {
   return thumbCache;
 }
 
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    ta.remove();
-  }
-}
-
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /* ─── Small views ─── */
 
 function FacePath({ p }: { p: Prim }) {
@@ -548,6 +527,7 @@ export default function Editor() {
   const [panning, setPanning] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [fromLink, setFromLink] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
@@ -1370,7 +1350,7 @@ export default function Editor() {
 
   const flash = (key: string) => {
     setDone(key);
-    later("done", () => setDone(null), 1500);
+    later("done", () => setDone(null), key.startsWith("failed-") ? 4000 : 1500);
   };
 
   const exportOpts = () => ({
@@ -1380,41 +1360,48 @@ export default function Editor() {
     dark: expBg === "dark",
   });
 
+  const copy = async (key: string, text: string) => flash((await copyText(text)) ? key : `failed-${key}`);
+
   const exportSvg = () => {
-    const { svg } = sceneToSvg(blocks, rot, grid, exportOpts());
-    downloadBlob(new Blob([svg], { type: "image/svg+xml" }), "motionkit-isometric.svg");
+    downloadText(sceneToSvg(blocks, rot, grid, exportOpts()).svg, "motionkit-isometric.svg", "image/svg+xml");
     flash("svg");
   };
 
   const exportPng = async () => {
     const { svg, width, height } = sceneToSvg(blocks, rot, grid, exportOpts());
     const scale = Math.max(0.25, Math.min(pngScale, 8192 / Math.max(width, height)));
-    const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    await img.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob((b) => {
-      if (b) {
-        downloadBlob(b, "motionkit-isometric.png");
-        flash("png");
-      }
-    }, "image/png");
+    try {
+      downloadBlob(await rasterizeSvg(svg, width * scale, height * scale), "motionkit-isometric.png");
+      flash("png");
+    } catch {
+      flash("failed-png");
+    }
   };
 
-  const copySvg = async () => {
-    await copyText(sceneToSvg(blocks, rot, grid, exportOpts()).svg);
-    flash("copy-svg");
-  };
+  const copySvg = () => copy("copy-svg", sceneToSvg(blocks, rot, grid, exportOpts()).svg);
+  const copyReact = () => copy("react", sceneToReact(blocks, rot, grid, exportOpts()));
+  const copyJson = () => copy("json", serializeScene(hist.present));
+  const shareUrl = () => buildShareUrl(window.location.href, JSON.parse(serializeScene(hist.present)));
 
-  const copyJson = async () => {
-    await copyText(serializeScene(hist.present));
-    flash("json");
-  };
+  // Open a shared scene as one undoable step on top of the visitor's own.
+  useEffect(() => {
+    const open = async () => {
+      const token = readShareToken(window.location.hash);
+      if (!token) return;
+      // Clear the link before the first await, so it can only be opened once.
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+      const shared = parseScene(await decodeShare(token));
+      if (!shared) return;
+      commit(() => ({ blocks: shared.blocks, grid: shared.grid, ground: shared.ground }));
+      setSelection(new Set());
+      setLevel(null);
+      setView(null);
+      setFromLink(true);
+    };
+    void open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [commit]);
 
   const importScene = (text: string) => {
     let s = null;
@@ -1612,6 +1599,8 @@ export default function Editor() {
   })();
 
   return (
+    <>
+    <SharedNotice show={fromLink} onUndo={undo} onDismiss={() => setFromLink(false)} />
     <div className="iso-workspace" data-panel={panelOpen ? "open" : "closed"}>
       {/* Work area */}
       <div className="mk-stack-col">
@@ -1654,6 +1643,7 @@ export default function Editor() {
               <Maximize size={15} />
             </ToolButton>
             <span className="mk-toolbar-sep" />
+            <ShareButton shareUrl={shareUrl} />
             <ToolButton
               label={panelOpen ? "Hide side panel" : "Show side panel"}
               tip={`${panelOpen ? "Hide" : "Show"} panel  \\`}
@@ -2003,7 +1993,15 @@ export default function Editor() {
             <button type="button" className="mk-btn mk-btn-ghost mk-btn-sm justify-center" onClick={copySvg} disabled={!blocks.length}>
               <SwapIcon on={done === "copy-svg"} icon={<Copy size={14} />} /> Copy SVG
             </button>
+            <button type="button" className="mk-btn mk-btn-ghost mk-btn-sm col-span-2 justify-center" onClick={copyReact} disabled={!blocks.length}>
+              <SwapIcon on={done === "react"} icon={<Code2 size={14} />} /> Copy React component
+            </button>
           </div>
+          {done?.startsWith("failed-") && (
+            <p role="status" className="m-0 text-[12px] text-[#e5484d]">
+              {done === "failed-png" ? "The browser couldn’t draw that PNG. Try a smaller size." : "Copying is blocked in this browser. Download the SVG instead."}
+            </p>
+          )}
           <p className="mk-section-label mt-2 mb-0">Share scene</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className="mk-btn mk-btn-ghost mk-btn-sm justify-center" onClick={copyJson}>
@@ -2056,6 +2054,7 @@ export default function Editor() {
         </div>
       </aside>
     </div>
+    </>
   );
 }
 

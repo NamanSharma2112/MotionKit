@@ -222,7 +222,7 @@ function traceStyle(px: Pixels, { colors, smooth, detail }: VecOptions): Layer[]
     .filter((l) => l.d)
     .sort((a, b) => b.size - a.size)
     // A hairline in the same colour closes the seams between neighbours.
-    .map(({ fill, d }) => ({ fill, d, seam: 4 }));
+    .map(({ fill, d }) => ({ fill, d, seam: 8 }));
 }
 
 function pixelStyle({ index, palette }: ReturnType<typeof quantize>, w: number, h: number): Layer[] {

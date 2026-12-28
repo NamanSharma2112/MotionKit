@@ -6,8 +6,9 @@ import EditorLoader from "./EditorLoader";
 import "./isometric.css";
 
 export const metadata: Metadata = {
-  title: "Isometric maker — MotionKit",
-  description: "Stack cubes, slabs, wedges and stairs on an isometric grid, then export SVG, PNG or scene JSON.",
+  title: "Isometric maker",
+  description: "Stack cubes, slabs, wedges and stairs on an isometric grid, then export SVG, PNG or a React component.",
+  alternates: { canonical: "/isometric" },
 };
 
 export default function IsometricPage() {
@@ -15,7 +16,7 @@ export default function IsometricPage() {
     <main className="mk-page iso-page">
       <PageHeader
         title="Isometric maker"
-        description="Stack blocks on an isometric grid, start from an example, and export crisp SVG or PNG."
+        description="Stack blocks on an isometric grid, start from an example, and export crisp SVG, PNG or React."
       />
       <EditorLoader />
       <MorePlaygrounds current="/isometric" />
