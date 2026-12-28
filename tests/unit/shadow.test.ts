@@ -90,10 +90,12 @@ describe("shadow exports", () => {
 
 describe("shadow state", () => {
   it("round-trips and sanitises", () => {
-    const doc = randomDoc(DEFAULT_DOC);
-    const back = parseDoc(JSON.parse(JSON.stringify(doc)));
-    expect(strip(back.layers)).toEqual(strip(doc.layers));
-    expect({ ...back, layers: 0 }).toEqual({ ...doc, layers: 0 });
+    for (let i = 0; i < 200; i++) {
+      const doc = randomDoc(DEFAULT_DOC);
+      const back = parseDoc(JSON.parse(JSON.stringify(doc)));
+      expect(strip(back.layers)).toEqual(strip(doc.layers));
+      expect({ ...back, layers: 0 }).toEqual({ ...doc, layers: 0 });
+    }
     expect(parseDoc({ layers: "x" })).toBe(DEFAULT_DOC);
     const hostile = parseDoc({ layers: [{ x: 1e9, color: "url(x)" }, 5, null], background: "url(x)", border: { style: "groove" } });
     expect(hostile.layers).toHaveLength(1);

@@ -284,7 +284,7 @@ export function primaryOffset(layers: Layer[]) {
 /** Rotate + scale every layer offset so the primary layer points at `angle` with length `dist`. */
 export function aimLayers(base: Layer[], angle: number, dist: number): Layer[] {
   const p = primaryOffset(base);
-  const round = (v: number) => Math.round(v * 10) / 10;
+  const round = (v: number) => Math.round(v * 10) / 10 + 0; // + 0 turns -0 into 0
   if (!p || p.dist < 0.01) {
     return base.map((l) =>
       l.inset ? l : { ...l, x: round(Math.cos(angle) * dist), y: round(Math.sin(angle) * dist) },
@@ -315,7 +315,7 @@ export type SmoothParams = {
 export function smoothLayers(p: SmoothParams, angleRad: number): Omit<Layer, "id" | "visible">[] {
   const n = p.count;
   const per = 1 - Math.pow(1 - p.darkness, 1 / n);
-  const round = (v: number) => Math.round(v * 10) / 10;
+  const round = (v: number) => Math.round(v * 10) / 10 + 0; // + 0 turns -0 into 0
   return Array.from({ length: n }, (_, i) => {
     const e = (Math.pow(2, i + 1) - 1) / (Math.pow(2, n) - 1);
     const d = p.distance * e;
