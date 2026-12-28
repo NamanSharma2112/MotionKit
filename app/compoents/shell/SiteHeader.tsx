@@ -57,6 +57,9 @@ function PlaygroundsMenu({ active }: { active: boolean }) {
             <Link
               key={p.href}
               href={p.href}
+              // The closed menu sits in the viewport: without this, every page would
+              // download all eight of these before anyone asks for the menu.
+              prefetch={open ? null : false}
               className="mk-menu-item"
               data-active={pathname === p.href}
             >

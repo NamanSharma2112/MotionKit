@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion } from "../lib/useReducedMotion";
 import { MousePointerClick, Pause, Play, SquareDashed } from "lucide-react";
 import SegmentedTabs from "../compoents/ui/SegmentedTabs";
 import Actions, { SharedNotice } from "../compoents/playground/Actions";

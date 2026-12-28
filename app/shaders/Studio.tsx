@@ -17,7 +17,7 @@ import {
   TriangleAlert,
   WandSparkles,
 } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion } from "../lib/useReducedMotion";
 import Actions, { SharedNotice } from "../compoents/playground/Actions";
 import { Chips, ColorRow, Range } from "../compoents/playground/controls";
 import { useCopy } from "../compoents/playground/useCopy";

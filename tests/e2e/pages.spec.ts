@@ -4,7 +4,10 @@ import { expect, test } from "@playwright/test";
 const pages = ["/", "/components", "/components/magnetic-button", "/templates", "/svg", "/shaders", "/ascii", "/isometric", "/shadow", "/background", "/css"];
 
 for (const path of pages) {
-  test(`${path} loads clean`, async ({ page }) => {
+  // Reduced motion renders differently, so it gets its own hydration check.
+  for (const reducedMotion of ["no-preference", "reduce"] as const)
+    test(`${path} loads clean with motion: ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(e.message));
     page.on("console", (m) => {

@@ -445,6 +445,23 @@
   }
 }
 
+/* For the page heading: moves but never hides, so it is readable at first paint. */
+.mk-rise-solid {
+  animation: mk-slide 480ms var(--ease-out) both;
+}
+
+@keyframes mk-slide {
+  from {
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-rise-solid {
+    animation: none;
+  }
+}
+
 /* ── Hero collage ───────────────────────────── */
 .mk-collage {
   position: relative;

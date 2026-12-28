@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, CalendarDays, Globe, Mail, X } from "lucide-react";
 import { playgrounds } from "./site";
@@ -67,8 +68,8 @@ export default function ContactButton() {
         inert={!open}
       >
         <div className="mk-contact-head">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/avatar.jpg" alt="" className="mk-contact-avatar" />
+          
+          <Image src="/avatar.jpg" alt="" width={96} height={54} className="mk-contact-avatar" />
           <div>
             <p className="mk-contact-name">Naman Sharma</p>
             <p className="mk-contact-role">Creator of MotionKit</p>
@@ -120,8 +121,8 @@ export default function ContactButton() {
         aria-label={open ? "Close contact card" : "Contact Naman Sharma"}
         onClick={() => setOpen((v) => !v)}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/avatar.jpg" alt="" className="mk-contact-trigger-avatar" />
+        
+        <Image src="/avatar.jpg" alt="" width={96} height={54} className="mk-contact-trigger-avatar" />
         <span className="mk-contact-trigger-close" aria-hidden>
           <X size={18} />
         </span>

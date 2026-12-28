@@ -69,7 +69,7 @@ export default function Hero() {
     <section className="mk-hero">
       <div className="mk-hero-glow" aria-hidden />
 
-      <h1 className="mk-hero-title mk-rise" style={{ "--d": "0ms" } as React.CSSProperties}>
+      <h1 className="mk-hero-title mk-rise-solid">
         Motion components
         <br />
         for <RotatingWord />

@@ -34,7 +34,7 @@ import {
   Waves,
   Zap,
 } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { useReducedMotion } from "../lib/useReducedMotion";
 import Actions, { SharedNotice } from "../compoents/playground/Actions";
 import { ColorRow, Range, Toggle } from "../compoents/playground/controls";
 import { usePlayground } from "../compoents/playground/usePlayground";

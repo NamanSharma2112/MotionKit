@@ -150,7 +150,9 @@ export default function EditProfileModal() {
             <div className="w-24 h-24 rounded-full overflow-hidden bg-white dark:bg-neutral-800 border border-gray-100 dark:border-neutral-700 flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- copy-paste source, works outside Next.js too */}
               <img
-                src="/profile_picture.png"
+                src="/profile-photo.jpg"
+                width={96}
+                height={96}
                 alt="Profile"
                 className="w-full h-full object-cover"
               />

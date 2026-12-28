@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ChangeEvent, PointerEvent as RPointerEvent, ReactNode } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "../lib/useReducedMotion";
 import {
   Box,
   BoxSelect,
