@@ -1,18 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { X, Clock, ChevronDown, Pencil } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-export default function EditProfileModal() {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+const noSubscribe = () => () => {};
 
+export default function EditProfileModal() {
+  // False on the server and while hydrating, true afterwards: portals need a document.
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+
+  const id = useId();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const [name, setName] = useState("Naman Sharma");
-  const [email, setEmail] = useState("[EMAIL_ADDRESS]");
+  const [email, setEmail] = useState("naman@example.com");
   const [timezone, setTimezone] = useState("GMT-8");
   const [hours, setHours] = useState("10 AM - 6 PM");
   const [role, setRole] = useState("Project manager");
@@ -40,6 +43,8 @@ export default function EditProfileModal() {
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-neutral-800">
         <h2 className="text-[15px] font-semibold text-gray-900 dark:text-neutral-100">Edit your profile</h2>
         <button
+          type="button"
+          aria-label="Close"
           onClick={(e) => {
             e.stopPropagation();
             setIsExpanded(false);
@@ -56,8 +61,9 @@ export default function EditProfileModal() {
           <div className="space-y-4">
             {/* Full Name */}
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5">Full name</label>
+              <label htmlFor={`${id}-name`} className="block text-xs font-medium text-gray-500 dark:text-neutral-400 mb-1.5">Full name</label>
               <input
+                id={`${id}-name`}
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -68,8 +74,9 @@ export default function EditProfileModal() {
 
             {/* Email */}
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5">Email</label>
+              <label htmlFor={`${id}-email`} className="block text-xs font-medium text-gray-500 dark:text-neutral-400 mb-1.5">Email</label>
               <input
+                id={`${id}-email`}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -81,9 +88,10 @@ export default function EditProfileModal() {
             {/* Row: Timezone & Working Hours */}
             <div className="flex items-center gap-4">
               <div className="flex-1">
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Timezone</label>
+                <label htmlFor={`${id}-timezone`} className="block text-xs font-medium text-gray-500 dark:text-neutral-400 mb-1.5">Timezone</label>
                 <div className="relative">
                   <select
+                id={`${id}-timezone`}
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
                     onClick={(e) => isExpanded && e.stopPropagation()}
@@ -97,9 +105,10 @@ export default function EditProfileModal() {
                 </div>
               </div>
               <div className="flex-1">
-                <label className="block text-xs font-medium text-gray-500 mb-1.5">Working hours</label>
+                <label htmlFor={`${id}-hours`} className="block text-xs font-medium text-gray-500 dark:text-neutral-400 mb-1.5">Working hours</label>
                 <div className="relative">
                   <input
+                id={`${id}-hours`}
                     type="text"
                     value={hours}
                     onChange={(e) => setHours(e.target.value)}
@@ -113,9 +122,10 @@ export default function EditProfileModal() {
 
             {/* Role */}
             <div>
-              <label className="block text-xs font-medium text-gray-500 mb-1.5">Role</label>
+              <label htmlFor={`${id}-role`} className="block text-xs font-medium text-gray-500 dark:text-neutral-400 mb-1.5">Role</label>
               <div className="relative">
                 <select
+                id={`${id}-role`}
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   onClick={(e) => isExpanded && e.stopPropagation()}
@@ -134,10 +144,11 @@ export default function EditProfileModal() {
 
         {/* Right Column - Preview */}
         <div className="w-[200px] p-6 flex flex-col items-center">
-          <span className="text-[11px] font-medium text-gray-400 mb-4 uppercase tracking-wider">Preview</span>
+          <span className="text-[11px] font-medium text-gray-500 dark:text-neutral-400 mb-4 uppercase tracking-wider">Preview</span>
 
           <div className="relative mb-4">
             <div className="w-24 h-24 rounded-full overflow-hidden bg-white dark:bg-neutral-800 border border-gray-100 dark:border-neutral-700 flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element -- copy-paste source, works outside Next.js too */}
               <img
                 src="/profile_picture.png"
                 alt="Profile"
@@ -145,6 +156,8 @@ export default function EditProfileModal() {
               />
             </div>
             <button
+              type="button"
+              aria-label="Change photo"
               onClick={(e) => { e.stopPropagation(); }}
               className="absolute bottom-0 right-0 w-7 h-7 bg-white dark:bg-neutral-800 border border-gray-100 dark:border-neutral-700 rounded-full shadow-sm flex items-center justify-center text-gray-500 hover:text-gray-700 dark:hover:text-neutral-300 transition-colors cursor-pointer"
             >
@@ -154,11 +167,11 @@ export default function EditProfileModal() {
 
           <div className="text-center">
             <h3 className="text-[15px] font-semibold text-gray-900 dark:text-neutral-100 mb-0.5">{name || "Your Name"}</h3>
-            <p className="text-[12px] text-gray-500 mb-3">{role || "Your Role"}</p>
+            <p className="text-[12px] text-gray-500 dark:text-neutral-400 mb-3">{role || "Your Role"}</p>
 
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 dark:bg-neutral-800 rounded-full border border-gray-100/50 dark:border-neutral-700/50">
               <Clock className="w-3 h-3 text-gray-400" />
-              <span className="text-[11px] font-medium text-gray-500">{hours || "No hours set"}</span>
+              <span className="text-[11px] font-medium text-gray-500 dark:text-neutral-400">{hours || "No hours set"}</span>
             </div>
           </div>
         </div>
@@ -166,7 +179,7 @@ export default function EditProfileModal() {
 
       {/* Footer */}
       <div className="bg-gray-50/50 dark:bg-neutral-900/50 px-6 py-4 flex items-center justify-between border-t border-gray-100 dark:border-neutral-800 mt-auto">
-        <span className="text-[11px] text-gray-400 font-medium">Last updated: {currentTime || "Loading..."}</span>
+        <span className="text-[11px] text-gray-500 dark:text-neutral-400 font-medium">Last updated: {currentTime || "Loading..."}</span>
         <div className="flex items-center gap-2">
           <button
             onClick={(e) => {

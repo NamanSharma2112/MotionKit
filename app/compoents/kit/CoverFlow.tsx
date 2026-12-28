@@ -112,7 +112,7 @@ export default function CoverFlow({
         className="text-center"
       >
         <p className="text-[15px] font-semibold text-neutral-900 dark:text-white">{covers[index].title}</p>
-        <p className="text-[13px] text-neutral-500 dark:text-neutral-400">{covers[index].subtitle}</p>
+        <p className="text-[13px] text-neutral-600 dark:text-neutral-400">{covers[index].subtitle}</p>
       </motion.div>
     </motion.div>
   );

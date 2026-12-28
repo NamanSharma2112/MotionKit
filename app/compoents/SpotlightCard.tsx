@@ -1,16 +1,14 @@
 "use client";
 
-import React, { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
+import React from 'react';
+import { motion, useMotionValue, useMotionTemplate } from 'framer-motion';
 
 export default function SpotlightCard({
-  trigger,
   spotlightSize = 400,
 }: {
   trigger?: number;
   spotlightSize?: number;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 

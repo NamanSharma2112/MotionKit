@@ -67,7 +67,6 @@ export default function CreditCard3D({
     <button
       ref={ref}
       type="button"
-      aria-label={`${brand} card ending in ${last4}, showing the ${back ? "back" : "front"}. Activate to flip.`}
       onClick={() => {
         setInner(!back);
         onFlippedChange?.(!back);
@@ -85,7 +84,8 @@ export default function CreditCard3D({
       style={{ perspective: 1000 }}
       className="block h-[196px] w-[312px] max-w-full cursor-pointer rounded-[18px] outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-neutral-900"
     >
-      <motion.span style={{ rotateX, rotateY, transformStyle: "preserve-3d" }} className="relative block h-full w-full">
+      <span className="sr-only">{`${brand} card ending in ${last4}, showing the ${back ? "back" : "front"}. Activate to flip.`}</span>
+      <motion.span aria-hidden style={{ rotateX, rotateY, transformStyle: "preserve-3d" }} className="relative block h-full w-full">
         <motion.span
           initial={false}
           animate={{ rotateY: back ? 180 : 0 }}

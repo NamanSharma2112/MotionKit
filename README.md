@@ -157,6 +157,18 @@ npm run dev
 
 Then open http://localhost:3000.
 
+### Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test          # unit tests
+npm run build
+npm run e2e       # browser tests against the production build
+```
+
+The browser tests cover every page on desktop and phone, in light and dark: console errors, layout, accessibility (axe), and undo, saving and share links in each playground. GitHub Actions runs all of this on every pull request.
+
 ### Project layout
 
 ```

@@ -1044,7 +1044,7 @@ export default function CanvasEditor({ active }: { active: boolean }) {
               <button type="button" className="mk-tool" onClick={() => step(-1)} aria-label="Zoom out" title="Zoom out (−)">
                 <Minus size={14} />
               </button>
-              <button type="button" className="mk-tool svg-zoom-value" onClick={() => setZoom(1)} aria-label="Reset zoom to 100%" title="Zoom to 100% (Shift 0)">
+              <button type="button" className="mk-tool svg-zoom-value" onClick={() => setZoom(1)} aria-label={`${Math.round(cam.z * 100)}% zoom. Reset to 100%`} title="Zoom to 100% (Shift 0)">
                 {Math.round(cam.z * 100)}%
               </button>
               <button type="button" className="mk-tool" onClick={() => step(1)} aria-label="Zoom in" title={`Zoom in (+, or ${mod} wheel)`}>

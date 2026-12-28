@@ -1015,7 +1015,7 @@ function NavItem({
         strokeWidth={1.75}
         className={cx(indent ? "size-3.5" : "size-4", "shrink-0", active ? "" : "text-[#71717a] dark:text-[#8e8e96]")}
       />
-      {!rail && <span className="min-w-0 flex-1 truncate text-left">{label}</span>}
+      {!rail && <span className="min-w-0 flex-1 truncate text-left">{label}</span>}{" "}
       {!rail && trailing}
       {rail && railBadge && (
         <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-[#1f6bff] ring-2 ring-[#f6f6f7] dark:ring-[#0b0b0c]" />
@@ -1153,7 +1153,7 @@ function Sidebar(p: SidebarProps) {
           tip={tip}
           active={p.nav === "inbox"}
           onClick={() => p.onNav("inbox")}
-          ariaLabel={p.inboxCount ? `Inbox, ${p.inboxCount} unread` : undefined}
+          ariaLabel={p.inboxCount ? `Inbox ${p.inboxCount} unread` : undefined}
           railBadge={p.inboxCount > 0}
           trailing={
             <AnimatePresence initial={false}>
@@ -1179,7 +1179,7 @@ function Sidebar(p: SidebarProps) {
           tip={tip}
           active={p.nav === "mytasks"}
           onClick={() => p.onNav("mytasks")}
-          ariaLabel={p.myTaskCount ? `My Tasks, ${p.myTaskCount} due soon` : undefined}
+          ariaLabel={p.myTaskCount ? `My Tasks ${p.myTaskCount} due soon` : undefined}
           trailing={p.myTaskCount > 0 ? <Count value={p.myTaskCount} /> : null}
         />
         {!rail && (
@@ -1246,7 +1246,7 @@ function Sidebar(p: SidebarProps) {
           tip={tip}
           active={p.nav === "notifications"}
           onClick={() => p.onNav("notifications")}
-          ariaLabel={p.notifCount ? `Notifications, ${p.notifCount} unread` : undefined}
+          ariaLabel={p.notifCount ? `Notifications ${p.notifCount} unread` : undefined}
           railBadge={p.notifCount > 0}
           trailing={p.notifCount > 0 ? <Count value={p.notifCount} /> : null}
         />
@@ -3101,7 +3101,7 @@ function Dashboard() {
                                       <button
                                         type="button"
                                         onClick={() => highlightTask(t.id)}
-                                        aria-label={`${t.title}, ${proj?.name ?? ""}. Show task`}
+                                        aria-label={`${t.title}${t.mine ? " You" : ""}, ${proj?.name ?? ""}. Show task`}
                                         className={cx(
                                           "flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px]",
                                           INK,
@@ -3112,7 +3112,7 @@ function Dashboard() {
                                         )}
                                       >
                                         <Dot color={proj?.color ?? "#999"} />
-                                        <span className="truncate">{t.title}</span>
+                                        <span className="truncate">{t.title}</span>{" "}
                                         {t.mine && <span className={cx("ml-auto shrink-0 text-[12px]", META)}>You</span>}
                                       </button>
                                     </motion.li>

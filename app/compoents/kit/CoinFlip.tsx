@@ -81,11 +81,12 @@ export default function CoinFlip({
       <button
         type="button"
         onClick={flip}
-        aria-label="Flip the coin"
         style={{ width: size, height: size, perspective: size * 6 }}
         className="relative cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 dark:focus-visible:ring-offset-neutral-900"
       >
+        <span className="sr-only">Flip the coin</span>
         <motion.span
+          aria-hidden
           style={{ y, rotateX, rotateY: -14, transformStyle: "preserve-3d" }}
           className="absolute inset-0 block"
         >
@@ -114,7 +115,7 @@ export default function CoinFlip({
         style={{ scale: shadowScale, opacity: shadowOpacity, width: size * 0.8, height: size * 0.12 }}
         className="mt-5 rounded-[50%] bg-[radial-gradient(closest-side,#000,transparent)]"
       />
-      <p role="status" className="mt-2 h-5 text-sm font-medium text-neutral-500 dark:text-neutral-400">
+      <p role="status" className="mt-2 h-5 text-sm font-medium text-neutral-600 dark:text-neutral-400">
         {!flips ? "Tap to flip" : side === "heads" ? "Heads" : "Tails"}
       </p>
     </div>

@@ -27,22 +27,4 @@ const HeroBG = () => {
   )
 }
 
-const HorizontalLine = ({ className }: { className?: string }) => {
-  return (
-    <div className={cn(
-      'w-full h-px bg-neutral-200 border-t border-dashed border-neutral-300', 
-      className
-    )} />
-  )
-}
-
-const VerticalLine = ({ className }: { className?: string }) => {
-  return (
-    <div className={cn(
-      'h-full w-px bg-neutral-200 border-l border-dashed border-neutral-300', 
-      className
-    )} />
-  )
-}
-
 export default HeroBG

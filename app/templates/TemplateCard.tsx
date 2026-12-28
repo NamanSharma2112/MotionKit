@@ -49,7 +49,7 @@ export default function TemplateCard({
           type="button"
           className="mk-btn mk-btn-ghost mk-btn-sm shrink-0 self-start sm:self-auto"
           onClick={() => copy("code", loadSource(id))}
-          aria-label={copied ? "Copied" : `Copy ${title} code`}
+          aria-label={copied ? "Copied" : `Copy code for ${title}`}
         >
           <span className="mk-swap" data-state={copied ? "b" : "a"}>
             <Copy size={14} className="mk-swap-a" />

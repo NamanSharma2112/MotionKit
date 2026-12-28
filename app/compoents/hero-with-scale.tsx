@@ -8,17 +8,9 @@ import BunnyIcon from './SvgIcon'
 import { motion } from 'framer-motion'
 
 const Hero = ({ trigger }: { trigger?: number }) => {
-  const [key, setKey] = React.useState(0);
-
-  React.useEffect(() => {
-    if (trigger && trigger > 0) {
-      setKey(prev => prev + 1);
-    }
-  }, [trigger]);
-
   return (
     <motion.div 
-      key={key}
+      key={trigger ?? 0}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: "easeOut" }}
@@ -44,8 +36,4 @@ export default Hero
 
 const HorizontalLine = ({className}: {className?:string}) => {
   return <div className={cn('w-full h-px bg-[repeating-linear-gradient(90deg,var(--pattern)_0,var(--pattern)_4px,transparent_4px,transparent_8px)]', className)}></div>
-}
-
-const VerticalLine = ({className}: {className?: string}) => {
-  return <div className={cn('w-px h-full bg-[repeating-linear-gradient(180deg,var(--pattern)_0,var(--pattern)_4px,transparent_4px,transparent_8px)]', className)}></div>
 }

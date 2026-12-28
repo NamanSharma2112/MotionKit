@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight, CalendarDays, Globe, Mail, X } from "lucide-react";
+import { playgrounds } from "./site";
 
 const EMAIL = "namansharmans03@gmail.com";
 
@@ -25,6 +27,7 @@ const links = [
 /* Floating contact card. It grows out of its trigger's corner (origin-aware),
    opens a touch slower than it closes, and closes on Escape or outside click. */
 export default function ContactButton() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -49,6 +52,9 @@ export default function ContactButton() {
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  // The playgrounds keep their controls where this button floats.
+  if (playgrounds.some((p) => p.href === pathname)) return null;
 
   return (
     <div className="mk-contact" ref={rootRef}>
