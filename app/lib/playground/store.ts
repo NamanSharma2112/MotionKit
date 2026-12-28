@@ -12,6 +12,10 @@ export type StoreOptions<T> = {
   defaults: T;
   /** Rebuild a valid state from untrusted JSON. Must never throw. */
   parse: (raw: unknown) => T;
+  /** The part of the state a link should carry. Whatever is left out keeps the visitor's own value. */
+  share?: (state: T) => Partial<T>;
+  /** Older saved work to pick up when nothing is stored under `key` yet. */
+  migrate?: () => unknown;
 };
 
 export type PlaygroundStore<T> = ReturnType<typeof createPlaygroundStore<T>>;
@@ -20,7 +24,7 @@ export type Snapshot<T> = { state: T; canUndo: boolean; canRedo: boolean; fromLi
 
 const SAVE_DELAY = 300;
 
-export function createPlaygroundStore<T>({ key, defaults, parse }: StoreOptions<T>) {
+export function createPlaygroundStore<T>({ key, defaults, parse, share, migrate }: StoreOptions<T>) {
   const listeners = new Set<() => void>();
   const serverSnapshot: Snapshot<T> = { state: defaults, canUndo: false, canRedo: false, fromLink: false };
   let history: History<T> | null = null;
@@ -39,7 +43,8 @@ export function createPlaygroundStore<T>({ key, defaults, parse }: StoreOptions<
     let state = defaults;
     try {
       const saved = localStorage.getItem(key);
-      if (saved) state = parse(JSON.parse(saved));
+      const raw: unknown = saved ? JSON.parse(saved) : migrate?.();
+      if (raw) state = parse(raw);
     } catch {
       /* storage blocked or corrupt: start from the defaults */
     }
@@ -78,7 +83,8 @@ export function createPlaygroundStore<T>({ key, defaults, parse }: StoreOptions<
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     if (raw === null) return;
     fromLink = true;
-    apply(commit(load(), parse(raw), null, Date.now()));
+    const mine = load();
+    apply(commit(mine, parse(share ? { ...mine.present, ...(raw as object) } : raw), null, Date.now()));
   };
 
   return {
@@ -115,6 +121,6 @@ export function createPlaygroundStore<T>({ key, defaults, parse }: StoreOptions<
       fromLink = false;
       publish();
     },
-    shareUrl: () => buildShareUrl(window.location.origin + window.location.pathname, load().present),
+    shareUrl: () => buildShareUrl(window.location.origin + window.location.pathname, share ? share(load().present) : load().present),
   };
 }

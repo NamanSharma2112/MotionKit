@@ -3,23 +3,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import {
   acquirePreviewHub,
-  parseControls,
   releasePreviewHub,
   resolveValues,
   type PreviewHub,
   type UniformValues,
 } from "./engine";
+import { controlsFor } from "./controls-cache";
 import type { ShaderPreset } from "./presets";
-
-const controlsCache = new Map<string, ReturnType<typeof parseControls>>();
-export const controlsFor = (p: ShaderPreset) => {
-  let c = controlsCache.get(p.id);
-  if (!c) {
-    c = parseControls(p.source);
-    controlsCache.set(p.id, c);
-  }
-  return c;
-};
 
 /* Preset tile. Thumbnails come from one shared WebGL context and are painted
    into a plain 2D canvas; hovering with a mouse plays it live. */

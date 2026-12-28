@@ -39,6 +39,7 @@ import Actions, { SharedNotice } from "../compoents/playground/Actions";
 import { ColorRow, Range, Toggle } from "../compoents/playground/controls";
 import { usePlayground } from "../compoents/playground/usePlayground";
 import { canvasToBlob, copyText as copyToClipboard, downloadBlob, downloadText } from "../lib/playground/download";
+import { recordCanvas } from "../lib/playground/record";
 import { createPlaygroundStore } from "../lib/playground/store";
 import { DEFAULT_DOC, parseDoc, toHtml, toReact, toRuns, toSvg, type Base, type Doc } from "./ascii-lib";
 import { EXAMPLE_H, EXAMPLE_W, EXAMPLES, type Example, type ExampleId } from "./examples";
@@ -434,57 +435,28 @@ export default function AsciiAnimator() {
     }
   };
 
-  const recordClip = () => {
+  const recordClip = async () => {
     const canvas = canvasRef.current;
     const engine = engineRef.current;
     if (!canvas || !engine || recording !== null) return;
-    if (typeof MediaRecorder === "undefined" || !("captureStream" in canvas)) {
-      setNotice({ text: "Recording isn’t supported in this browser. Download a PNG instead." });
-      return;
-    }
-    const mime = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) =>
-      MediaRecorder.isTypeSupported(m),
-    );
-    let recorder: MediaRecorder;
-    try {
-      const stream = canvas.captureStream(60);
-      recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : undefined);
-    } catch {
-      setNotice({ text: "Recording isn’t supported in this browser." });
-      return;
-    }
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    let cancelled = false;
-    const seconds = doc.clip;
-    recorder.onstop = () => {
-      clearInterval(timer);
-      clearTimeout(stopAt);
-      recorderRef.current = null;
-      if (cancelled) return;
-      engine.setKeepAlive(false);
-      setRecording(null);
-      const type = recorder.mimeType || mime || "video/webm";
-      downloadBlob(new Blob(chunks, { type }), `motionkit-ascii.${type.includes("mp4") ? "mp4" : "webm"}`);
-      flash("clip");
-    };
     engine.setKeepAlive(true);
     engine.replay();
     setPlayIntent(true);
-    const started = performance.now();
+    const rec = recordCanvas(canvas, doc.clip, setRecording);
+    if (!rec) {
+      engine.setKeepAlive(false);
+      setNotice({ text: "Recording isn’t supported in this browser. Save a PNG instead." });
+      return;
+    }
+    recorderRef.current = rec;
     setRecording(0);
-    const timer = setInterval(() => setRecording(Math.min(1, (performance.now() - started) / (seconds * 1000))), 100);
-    recorder.start();
-    const stop = () => {
-      if (recorder.state !== "inactive") recorder.stop();
-    };
-    const stopAt = setTimeout(stop, seconds * 1000);
-    recorderRef.current = {
-      cancel: () => {
-        cancelled = true;
-        stop();
-      },
-    };
+    const clip = await rec.done;
+    recorderRef.current = null;
+    if (!clip) return;
+    engine.setKeepAlive(false);
+    setRecording(null);
+    downloadBlob(clip.blob, `motionkit-ascii.${clip.ext}`);
+    flash("clip");
   };
 
   /* Labels */
