@@ -57,6 +57,9 @@ function PlaygroundsMenu({ active }: { active: boolean }) {
             <Link
               key={p.href}
               href={p.href}
+              // The closed menu sits in the viewport: without this, every page would
+              // download all eight of these before anyone asks for the menu.
+              prefetch={open ? null : false}
               className="mk-menu-item"
               data-active={pathname === p.href}
             >
@@ -142,11 +145,11 @@ export default function SiteHeader() {
               type="button"
               className="mk-search-pill"
               onClick={() => setPaletteOpen(true)}
-              aria-label="Search components and playgrounds"
             >
               <Search size={14} />
               <span className="mk-hide-sm">Quick search</span>
-              <kbd className="mk-kbd mk-hide-sm">⌘K</kbd>
+              <span className="sr-only">Search components and playgrounds</span>
+              <kbd aria-hidden className="mk-kbd mk-hide-sm">⌘K</kbd>
             </button>
             <button
               type="button"
@@ -165,7 +168,7 @@ export default function SiteHeader() {
               target="_blank"
               rel="noopener noreferrer"
               className="mk-btn mk-btn-ghost mk-btn-sm"
-              aria-label="MotionKit on GitHub"
+              aria-label="Star on GitHub"
             >
               <GithubIcon size={15} />
               <span className="mk-hide-md">Star on GitHub</span>

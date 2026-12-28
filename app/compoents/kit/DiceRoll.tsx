@@ -87,7 +87,7 @@ export default function DiceRoll({
     <button
       type="button"
       onClick={roll}
-      aria-label="Roll the dice"
+      aria-label={rolls ? `You rolled ${total}. Roll again` : "Tap to roll the dice"}
       className="group flex cursor-pointer flex-col items-center gap-7 rounded-3xl p-5 outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <span className="flex" style={{ gap: size * 0.55, perspective: 900 }}>
@@ -147,7 +147,7 @@ export default function DiceRoll({
           </Toss>
         ))}
       </span>
-      <span role="status" className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
+      <span role="status" className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
         {/* Announced at once, revealed when the dice land. */}
         <motion.span
           key={rolls}

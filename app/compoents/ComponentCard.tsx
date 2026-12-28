@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface ComponentCardProps {
@@ -48,8 +48,7 @@ export default function ComponentCard({
           >
             {React.Children.map(children, (child) => {
               if (React.isValidElement(child)) {
-                // @ts-ignore
-                return React.cloneElement(child, { trigger: reanimateKey });
+                return React.cloneElement(child as React.ReactElement<{ trigger?: number }>, { trigger: reanimateKey });
               }
               return child;
             })}

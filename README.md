@@ -109,13 +109,15 @@ Every component exposes its springs and timings as props, with defaults that mat
 
 | Playground | What you can do |
 | --- | --- |
-| [Shaders](https://www.motionlib.me/shaders) | Tune 12 GPU shader backgrounds or write your own GLSL, then export a React component or PNG |
-| [ASCII animator](https://www.motionlib.me/ascii) | Turn built-in examples, images or your camera into animated text art; export text, PNG or video |
-| [Isometric maker](https://www.motionlib.me/isometric) | Build block scenes from six examples, with undo/redo; export SVG, PNG or JSON |
+| [Shaders](https://www.motionlib.me/shaders) | Tune 12 GPU shader backgrounds, write GLSL or paste from Shadertoy; export React, HTML, PNG or video |
+| [ASCII animator](https://www.motionlib.me/ascii) | Turn examples, images, videos or your camera into animated text art; export React, HTML, SVG, PNG or video |
+| [Isometric maker](https://www.motionlib.me/isometric) | Build block scenes from six examples; export SVG, PNG, React or JSON |
 | [Shadow studio](https://www.motionlib.me/shadow) | Layer realistic shadows with a light source and copy CSS or Tailwind |
-| [SVG studio](https://www.motionlib.me/svg) | Draw shapes, vectorize images or make ASCII patterns; copy JSX or SVG |
+| [SVG studio](https://www.motionlib.me/svg) | Draw or import SVGs, trace images into clean paths; export SVG, React, PNG or an SVG that draws itself |
 | [Backgrounds](https://www.motionlib.me/background) | Gradient, mesh and grid presets with grain; copy CSS or Tailwind |
 | [CSS playground](https://www.motionlib.me/css) | Shape, transform and filter an element and preview its transition |
+
+Every playground has undo, saves your work in the browser and gives you a link to share it.
 
 Press <kbd>⌘K</kbd> anywhere on the site to jump to any component or playground.
 
@@ -156,6 +158,18 @@ npm run dev
 ```
 
 Then open http://localhost:3000.
+
+### Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test          # unit tests
+npm run build
+npm run e2e       # browser tests against the production build
+```
+
+The browser tests cover every page on desktop and phone, in light and dark: console errors, layout, accessibility (axe), and undo, saving and share links in each playground. GitHub Actions runs all of this on every pull request.
 
 ### Project layout
 

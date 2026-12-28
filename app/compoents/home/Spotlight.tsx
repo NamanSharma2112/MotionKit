@@ -91,6 +91,7 @@ export default function Spotlight() {
                 className="mk-btn mk-btn-ghost mk-btn-sm"
                 data-active={tweaking}
                 aria-pressed={tweaking}
+                aria-label={tweaking ? "Done" : "Tweak"}
                 onClick={() => setActiveTweak(tweaking ? null : tweakId)}
               >
                 <SlidersHorizontal size={14} />
@@ -100,6 +101,7 @@ export default function Spotlight() {
             <button
               type="button"
               className="mk-btn mk-btn-ghost mk-btn-sm"
+              aria-label={copied === "prompt" ? "Copied" : "Copy AI prompt"}
               onClick={() => copy("prompt", loadSource(item.slug).then((code) => aiPrompt(item, code, props, changed)))}
             >
               <SwapIcon on={copied === "prompt"} icon={<Sparkles size={14} />} />
@@ -108,6 +110,7 @@ export default function Spotlight() {
             <button
               type="button"
               className="mk-btn mk-btn-ghost mk-btn-sm"
+              aria-label={copied === "code" ? "Copied" : "Copy code"}
               onClick={() => copy("code", loadSource(item.slug))}
             >
               <SwapIcon on={copied === "code"} icon={<Copy size={14} />} />

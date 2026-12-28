@@ -105,7 +105,7 @@ export default function RollingPrice({
           format={{ style: "currency", currency, maximumFractionDigits: 0 }}
           className="text-5xl font-semibold tracking-tight"
         />
-        <span className="text-sm text-neutral-500 dark:text-neutral-400">
+        <span className="text-sm text-neutral-600 dark:text-neutral-400">
           /{billing === "monthly" ? "month" : "year"}
         </span>
       </p>
@@ -118,7 +118,7 @@ export default function RollingPrice({
           <label
             key={b}
             className={`relative grid h-8 cursor-pointer place-items-center rounded-lg text-[13px] font-medium capitalize transition-colors has-focus-visible:ring-2 has-focus-visible:ring-blue-500 ${
-              billing === b ? "text-neutral-900 dark:text-white" : "text-neutral-500 dark:text-neutral-400"
+              billing === b ? "text-neutral-900 dark:text-white" : "text-neutral-600 dark:text-neutral-400"
             }`}
           >
             <input

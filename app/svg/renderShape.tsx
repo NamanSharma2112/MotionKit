@@ -14,7 +14,7 @@ export function renderShape(s: Shape, key: string, ghost = false) {
   const dash = ghost ? "6 4" : "dash" in s && s.dash !== "none" ? s.dash : undefined;
   switch (s.type) {
     case "path":
-      return <path key={key} d={s.d} {...common} fill={s.fill} strokeDasharray={dash} strokeLinecap="round" strokeLinejoin="round" />;
+      return <path key={key} d={s.d} {...common} fill={s.fill} fillRule={s.evenodd ? "evenodd" : undefined} strokeDasharray={dash} strokeLinecap="round" strokeLinejoin="round" />;
     case "rect":
       return <rect key={key} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} {...common} fill={s.fill} strokeDasharray={dash} />;
     case "circle":

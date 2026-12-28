@@ -277,6 +277,7 @@ export class ShaderRenderer {
   private playing = true;
   private onScreen = true;
   private lost = false;
+  private keepAlive = false;
   private raf = 0;
   private pendingDraw = 0;
   private last = 0;
@@ -287,6 +288,8 @@ export class ShaderRenderer {
   private frames = 0;
   private statsAt = 0;
   onStats?: (s: RendererStats) => void;
+  /** The GPU gave the context back; anything compiled meanwhile needs another go. */
+  onRestored?: () => void;
 
   private ro: ResizeObserver;
   private io: IntersectionObserver;
@@ -336,6 +339,7 @@ export class ShaderRenderer {
   }
 
   compile(src: string): CompileResult {
+    if (this.lost) this.source = src;
     if (this.lost) return { ok: false, errors: [{ line: null, message: "WebGL context was lost; waiting for it to come back." }] };
     const t0 = performance.now();
     const r = buildProgram(this.gl, src);
@@ -366,6 +370,19 @@ export class ShaderRenderer {
     this.speed = speed;
   }
 
+  /** Keep rendering off-screen while a clip is being recorded. */
+  setKeepAlive(on: boolean) {
+    this.keepAlive = on;
+    this.sync();
+  }
+
+  setMaxDpr(maxDpr: number) {
+    if (maxDpr === this.maxDpr) return;
+    this.maxDpr = maxDpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    this.setSize(Math.max(1, Math.round(this.canvas.clientWidth * dpr)), Math.max(1, Math.round(this.canvas.clientHeight * dpr)));
+  }
+
   restart() {
     this.time = 0;
     this.requestDraw();
@@ -390,7 +407,7 @@ export class ShaderRenderer {
   }
 
   private get running() {
-    return this.playing && this.onScreen && !document.hidden && !!this.program && !this.lost;
+    return this.playing && ((this.onScreen && !document.hidden) || this.keepAlive) && !!this.program && !this.lost;
   }
 
   private sync = () => {
@@ -490,6 +507,7 @@ export class ShaderRenderer {
     this.locs.clear();
     this.buffer = makeQuad(this.gl);
     if (this.source) this.compile(this.source);
+    this.onRestored?.();
   };
 
   destroy() {
@@ -526,11 +544,22 @@ class PreviewHub {
     if (!gl) throw new Error("WebGL is not available.");
     this.gl = gl;
     makeQuad(gl);
+    // Thumbnails are 2D copies, so they survive a lost context; only the
+    // programs have to be rebuilt before the next hover.
+    this.canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      this.programs.clear();
+    });
+    this.canvas.addEventListener("webglcontextrestored", () => {
+      this.programs.clear();
+      makeQuad(gl);
+    });
   }
 
   /** Paint now (used for hover loops). */
   render(job: Job) {
     const { gl, canvas } = this;
+    if (gl.isContextLost()) return;
     let entry = this.programs.get(job.key);
     if (entry === undefined) {
       const r = buildProgram(gl, job.source);

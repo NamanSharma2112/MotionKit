@@ -15,7 +15,7 @@ export default function PageHeader({
   const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
   return (
     <header className="mk-page-head">
-      <h1 className="mk-page-title mk-rise" style={d(0)}>
+      <h1 className="mk-page-title mk-rise-solid">
         {title}
       </h1>
       {description && (

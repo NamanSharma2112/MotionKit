@@ -698,6 +698,34 @@ export function sceneToSvg(blocks: Block[], rot: number, n: number, opts: Export
   return { svg: s, width: w, height: h };
 }
 
+/** The same drawing as a typed React component. Gradient ids get a per-instance
+    prefix, so several illustrations can share a page. */
+export function sceneToReact(blocks: Block[], rot: number, n: number, opts: ExportOptions, name = "IsometricScene") {
+  const { svg, width, height } = sceneToSvg(blocks, rot, n, opts);
+  const viewBox = /viewBox="([^"]+)"/.exec(svg)![1];
+  const inner = svg.slice(svg.indexOf("\n") + 1, svg.lastIndexOf("</svg>")).trimEnd();
+  const usesIds = inner.includes('id="iso-');
+  const jsx = inner
+    .replace(/ id="(?!iso-)[^"]*"/g, "")
+    .replace(/ id="(iso-[\w-]+)"/g, " id={`${uid}-$1`}")
+    .replace(/="url\(#(iso-[\w-]+)\)"/g, "={`url(#${uid}-$1)`}")
+    .replace(/ ([a-z]+)-([a-z])([a-z]*)=/g, (_, a: string, b: string, c: string) => ` ${a}${b.toUpperCase()}${c}=`)
+    .replace(/^/gm, "    ");
+  return [
+    `import { ${usesIds ? "useId, " : ""}type SVGProps } from "react";`,
+    ``,
+    `export default function ${name}({ title, ...props }: SVGProps<SVGSVGElement> & { title?: string }) {`,
+    ...(usesIds ? [`  const uid = useId();`] : []),
+    `  return (`,
+    `    <svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width={${width}} height={${height}} role="img" aria-label={title} aria-hidden={title ? undefined : true} {...props}>`,
+    jsx,
+    `    </svg>`,
+    `  );`,
+    `}`,
+    ``,
+  ].join("\n");
+}
+
 /* ─── Scene serialisation ─── */
 
 const SHAPE_IDS = new Set<string>(SHAPES.map((s) => s.id));
@@ -730,6 +758,8 @@ export function parseScene(raw: unknown): Scene | null {
     let z = Number(o.z);
     if (![x, y, z].every(Number.isFinite)) continue;
     if (legacy) z -= 1;
+    // Off the largest grid or above the ceiling: nothing in the editor could reach it.
+    if (Math.round(x) >= 32 || Math.round(y) >= 32 || z > MAX_Z) continue;
     const shape = SHAPE_IDS.has(String(o.shape)) ? (o.shape as ShapeType) : "cube";
     const blk: Block = {
       id: newId(),

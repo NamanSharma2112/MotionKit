@@ -4,8 +4,10 @@
 
 import { EXAMPLE_H, EXAMPLE_W, type Example } from "./examples";
 
-export type AnimationType = "wave" | "typewriter" | "rain" | "pulse" | "cascade" | "glitch" | "spiral" | "explode";
-export type ColorMode = "mono" | "original" | "gradient" | "tint";
+export const ANIMATIONS = ["wave", "typewriter", "rain", "pulse", "cascade", "glitch", "spiral", "explode"] as const;
+export type AnimationType = (typeof ANIMATIONS)[number];
+export const COLOR_MODES = ["mono", "original", "gradient", "tint"] as const;
+export type ColorMode = (typeof COLOR_MODES)[number];
 
 export const CHAR_SETS = {
   standard: ["@", "#", "S", "%", "?", "*", "+", ";", ":", ",", "."],
@@ -30,13 +32,22 @@ export interface AsciiSettings {
   /** Brightness offset, -0.5..0.5. */
   brightness: number;
   invert: boolean;
-  charSet: CharSetKey;
+  charSet: CharSetKey | "custom";
+  /** Dense to sparse, used when charSet is "custom". */
+  customChars: string;
   colorMode: ColorMode;
   tint: string;
   background: string;
   playing: boolean;
   /** Let live examples move on their own while playing. */
   animateSource: boolean;
+}
+
+/** The characters a setting draws with, densest first. Splits by code point so emoji survive. */
+export function charsOf(s: Pick<AsciiSettings, "charSet" | "customChars">): readonly string[] {
+  if (s.charSet !== "custom") return CHAR_SETS[s.charSet];
+  const own = [...s.customChars];
+  return own.some((c) => c.trim()) ? own : CHAR_SETS.standard;
 }
 
 export interface AsciiSource {
@@ -79,6 +90,15 @@ const gradientCache: string[] = [];
 function gradientString(v: number) {
   const k = Math.round(v * 63);
   return (gradientCache[k] ??= `hsl(${200 + (k / 63) * 160}, ${70 + (k / 63) * 30}%, ${40 + (k / 63) * 42}%)`);
+}
+
+/** Any CSS colour to rgb, by letting a 1px canvas do the parsing. */
+let probe: CanvasRenderingContext2D | null = null;
+function parseColor(css: string): number[] {
+  probe ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true })!;
+  probe.fillStyle = css;
+  probe.fillRect(0, 0, 1, 1);
+  return [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)];
 }
 
 /* ─── Sources ─── */
@@ -214,6 +234,7 @@ export class AsciiEngine {
       prev.brightness !== next.brightness ||
       prev.invert !== next.invert ||
       prev.charSet !== next.charSet ||
+      prev.customChars !== next.customChars ||
       prev.colorMode !== next.colorMode ||
       prev.tint !== next.tint ||
       prev.background !== next.background ||
@@ -225,7 +246,9 @@ export class AsciiEngine {
     this.kick();
   }
 
+  /** Takes ownership: the previous source is disposed. */
   setSource(src: AsciiSource | null) {
+    if (this.source !== src) this.source?.dispose?.();
     this.source = src;
     this.levelsInit = false;
     this.needSample = true;
@@ -271,6 +294,7 @@ export class AsciiEngine {
   destroy() {
     this.running = false;
     cancelAnimationFrame(this.raf);
+    this.source?.dispose?.();
     this.source = null;
   }
 
@@ -289,8 +313,24 @@ export class AsciiEngine {
     return lines.map((l) => l.slice(Number.isFinite(indent) ? indent : 0)).join("\n");
   }
 
-  get canvasElement() {
-    return this.canvas;
+  /** The current grid with its colours flattened onto the background. */
+  cells(): { chars: string[]; colors: string[]; cols: number } {
+    const bg = parseColor(this.settings.background);
+    const cache = new Map<string, string>();
+    const colors = this.colors.map((c, i) => {
+      if (!this.chars[i]) return "";
+      // Steps of 1/16 keep neighbouring cells on the same colour, so exports stay small.
+      const a = Math.round(this.alphas[i] * 16) / 16;
+      const key = `${c}|${a}`;
+      let out = cache.get(key);
+      if (!out) {
+        const fg = parseColor(c);
+        out = `#${fg.map((v, k) => Math.round(v * a + bg[k] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+        cache.set(key, out);
+      }
+      return out;
+    });
+    return { chars: [...this.chars], colors, cols: this.cols };
   }
 
   /* ─ loop ─ */
@@ -387,7 +427,7 @@ export class AsciiEngine {
     }
     const range = Math.max(0.05, this.hi - this.lo);
 
-    const set = CHAR_SETS[s.charSet];
+    const set = charsOf(s);
     const n = set.length;
     const lightBg = isLightColor(s.background);
     // Photos read correctly on a light background when dark pixels become ink.

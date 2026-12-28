@@ -1,5 +1,4 @@
-"use client";
-
+import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import PageHeader from "../compoents/ui/PageHeader";
 import TemplateCard from "./TemplateCard";
@@ -7,6 +6,12 @@ import TemplateCard from "./TemplateCard";
 const WorkspaceDashboard = dynamic(() => import("../compoents/templates/WorkspaceDashboard"));
 const EditProfileModal = dynamic(() => import("../compoents/EditProfileModal"));
 const AppleAccordion = dynamic(() => import("../compoents/apple-accordion/AppleAccordion"));
+
+export const metadata: Metadata = {
+  title: "Templates",
+  description: "Full UI compositions for React: a workspace dashboard, an animated profile modal and more. Try each one live, then copy the source.",
+  alternates: { canonical: "/templates" },
+};
 
 export default function TemplatesPage() {
   return (

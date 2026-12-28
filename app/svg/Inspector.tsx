@@ -197,7 +197,7 @@ export function SelectionInspector({
           label="Stroke width"
           value={width ?? 0}
           onChange={(v) => onPatch((s) => ("width" in s ? { ...s, width: v } : s), "width")}
-          min={0.5}
+          min={0}
           max={40}
           step={0.5}
           unit="px"
